@@ -16,8 +16,10 @@ RUN apk add --no-cache \
     py3-pip \
     ca-certificates \
     tzdata \
-    postgresql16-client && \
-    pip install --no-cache-dir --break-system-packages python-docx==1.1.2
+    postgresql16-client
+
+COPY scripts/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --require-hashes --break-system-packages -r /tmp/requirements.txt && rm /tmp/requirements.txt
 
 RUN addgroup -g 10001 -S herasat && \
     adduser -u 10001 -S herasat -G herasat
@@ -27,7 +29,7 @@ WORKDIR /app
 COPY --from=builder --chown=herasat:herasat /build/herasat /app/herasat
 COPY --chown=herasat:herasat frontend/ /app/frontend/
 COPY --chown=herasat:herasat templates/ /app/templates/
-COPY --chown=herasat:herasat scripts/ /app/scripts/
+COPY --chown=herasat:herasat scripts/generate_docx.py /app/scripts/generate_docx.py
 COPY --chown=herasat:herasat schema.sql /app/schema.sql
 
 RUN mkdir -p /app/secure_uploads /app/backups && \

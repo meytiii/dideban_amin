@@ -558,6 +558,10 @@ func TestExtendUserPasswordHandler(t *testing.T) {
 		t.Fatalf("expected 400 on malformed json, got %d", recBad.Code)
 	}
 
+	if DB == nil {
+		t.Skip("Skipping PostgreSQL integration test: DB unset")
+	}
+
 	reqNotFound := httptest.NewRequest(http.MethodPost, "/api/admin/users/extend-password", strings.NewReader(`{"user_id":999999}`))
 	reqNotFound = reqNotFound.WithContext(contextWithAdmin(reqNotFound.Context(), superSession))
 	recNotFound := httptest.NewRecorder()

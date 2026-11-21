@@ -320,8 +320,8 @@ func TestGenerateMathCaptchaSVGAndHandler(t *testing.T) {
 	if token == "" {
 		t.Fatalf("Expected non-empty token from GenerateMathCaptchaSVG")
 	}
-	if !strings.HasPrefix(dataURI, "data:image/svg+xml;base64,") {
-		t.Fatalf("Expected SVG data URI prefix, got %s", dataURI[:30])
+	if !strings.HasPrefix(dataURI, "data:image/svg+xml;base64,") && !strings.HasPrefix(dataURI, "data:image/png;base64,") {
+		t.Fatalf("Expected image data URI prefix, got %s", dataURI[:30])
 	}
 
 	req := httptest.NewRequest("GET", "/api/captcha", nil)

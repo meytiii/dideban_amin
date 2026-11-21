@@ -2,6 +2,8 @@ package main
 
 import (
 	"crypto/tls"
+	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"log"
@@ -104,12 +106,49 @@ func healthCheck(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(`{"status": "secure_system_active"}`))
 }
 
+type cspReportWrapper struct {
+	CSPReport struct {
+		DocumentURI        string `json:"document-uri"`
+		Referrer           string `json:"referrer"`
+		ViolatedDirective  string `json:"violated-directive"`
+		EffectiveDirective string `json:"effective-directive"`
+		OriginalPolicy     string `json:"original-policy"`
+		Disposition        string `json:"disposition"`
+		BlockedURI         string `json:"blocked-uri"`
+		LineNumber         int    `json:"line-number"`
+		SourceFile         string `json:"source-file"`
+		StatusCode         int    `json:"status-code"`
+	} `json:"csp-report"`
+}
+
+func sanitizeCSPString(s string) string {
+	s = strings.ReplaceAll(s, "\r", " ")
+	s = strings.ReplaceAll(s, "\n", " ")
+	if len(s) > 200 {
+		return s[:200]
+	}
+	return s
+}
+
 func CSPReportHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	_, _ = io.Copy(io.Discard, io.LimitReader(r.Body, 64<<10))
+	body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
+	if err == nil && len(body) > 0 {
+		var report cspReportWrapper
+		if err := json.Unmarshal(body, &report); err == nil && (report.CSPReport.BlockedURI != "" || report.CSPReport.ViolatedDirective != "") {
+			log.Printf("[SECURITY] CSP violation report: blocked_uri=%s violated_directive=%s effective_directive=%s doc_uri=%s",
+				sanitizeCSPString(report.CSPReport.BlockedURI),
+				sanitizeCSPString(report.CSPReport.ViolatedDirective),
+				sanitizeCSPString(report.CSPReport.EffectiveDirective),
+				sanitizeCSPString(report.CSPReport.DocumentURI),
+			)
+		} else {
+			log.Printf("[SECURITY] CSP violation report received: %s", sanitizeCSPString(string(body)))
+		}
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -160,57 +199,49 @@ func main() {
 	if len(os.Args) > 1 {
 		subcmd := os.Args[1]
 		switch subcmd {
-		case "backup":
-			aesMasterKey := os.Getenv("HERASAT_AES_KEY")
-			if len(aesMasterKey) != 32 {
-				log.Fatalf("FATAL: HERASAT_AES_KEY must be 32 bytes")
+		case "backup", "restore", "reencrypt":
+			aesMasterKey := strings.TrimSpace(os.Getenv("HERASAT_AES_KEY"))
+			if len(aesMasterKey) != 32 && len(aesMasterKey) != 64 {
+				log.Fatalf("FATAL: HERASAT_AES_KEY must be 32 bytes or 64 hex characters")
+			}
+			if os.Getenv("HERASAT_DEV_MODE") != "1" && isKnownPlaceholderKey(aesMasterKey) {
+				log.Fatalf("FATAL: HERASAT_AES_KEY is a known placeholder key")
 			}
 			InitCrypto(aesMasterKey)
+			if err := RunCryptographicSelfTests(); err != nil {
+				log.Fatalf("Cryptographic self-tests failed: %v", err)
+			}
 			dbConnStr := getDBConnStr()
 			InitDB(dbConnStr)
 			defer DB.Close()
-			targetPath := ""
-			if len(os.Args) > 2 {
-				targetPath = os.Args[2]
+			if subcmd == "backup" {
+				targetPath := ""
+				if len(os.Args) > 2 {
+					targetPath = os.Args[2]
+				}
+				dest, err := PerformBackup(DB, targetPath)
+				if err != nil {
+					log.Fatalf("Backup failed: %v", err)
+				}
+				fmt.Printf("Backup completed successfully: %s\n", dest)
+				return
+			} else if subcmd == "restore" {
+				if len(os.Args) < 3 {
+					log.Fatalf("Usage: herasat restore <backup_file_path>")
+				}
+				if err := RestoreBackup(os.Args[2], DB); err != nil {
+					log.Fatalf("Restore failed: %v", err)
+				}
+				fmt.Println("Restore completed successfully.")
+				return
+			} else if subcmd == "reencrypt" {
+				count, err := ReencryptDatabase(DB)
+				if err != nil {
+					log.Fatalf("Re-encryption failed: %v", err)
+				}
+				fmt.Printf("Re-encryption completed successfully. %d records updated.\n", count)
+				return
 			}
-			dest, err := PerformBackup(DB, targetPath)
-			if err != nil {
-				log.Fatalf("Backup failed: %v", err)
-			}
-			fmt.Printf("Backup completed successfully: %s\n", dest)
-			return
-		case "restore":
-			if len(os.Args) < 3 {
-				log.Fatalf("Usage: herasat restore <backup_file_path>")
-			}
-			aesMasterKey := os.Getenv("HERASAT_AES_KEY")
-			if len(aesMasterKey) != 32 {
-				log.Fatalf("FATAL: HERASAT_AES_KEY must be 32 bytes")
-			}
-			InitCrypto(aesMasterKey)
-			dbConnStr := getDBConnStr()
-			InitDB(dbConnStr)
-			defer DB.Close()
-			if err := RestoreBackup(os.Args[2], DB); err != nil {
-				log.Fatalf("Restore failed: %v", err)
-			}
-			fmt.Println("Restore completed successfully.")
-			return
-		case "reencrypt":
-			aesMasterKey := os.Getenv("HERASAT_AES_KEY")
-			if len(aesMasterKey) != 32 {
-				log.Fatalf("FATAL: HERASAT_AES_KEY must be 32 bytes")
-			}
-			InitCrypto(aesMasterKey)
-			dbConnStr := getDBConnStr()
-			InitDB(dbConnStr)
-			defer DB.Close()
-			count, err := ReencryptDatabase(DB)
-			if err != nil {
-				log.Fatalf("Re-encryption failed: %v", err)
-			}
-			fmt.Printf("Re-encryption completed successfully. %d records updated.\n", count)
-			return
 		}
 	}
 
@@ -243,6 +274,14 @@ func main() {
 
 	if err := InitNetworkSecurity(); err != nil {
 		log.Fatalf("%v", err)
+	}
+
+	if strings.TrimSpace(os.Getenv("HERASAT_ALLOWED_HOSTS")) == "" {
+		if os.Getenv("HERASAT_DEV_MODE") == "1" || flag.Lookup("test.v") != nil {
+			log.Println("WARNING: HERASAT_ALLOWED_HOSTS is empty; host header validation is disabled in development/test mode.")
+		} else {
+			log.Fatalf("FATAL SECURITY ERROR: HERASAT_ALLOWED_HOSTS must be set in production to prevent Host header injection.")
+		}
 	}
 
 	clamScanner := NewClamAVScanner()
@@ -304,23 +343,23 @@ func main() {
 
 	mux.HandleFunc("GET /health", healthCheck)
 	mux.HandleFunc("GET /api/server-time", AdminIPWhitelistMiddleware(RateLimitMiddleware(timeLimiter, GetServerTimeHandler)))
-	mux.HandleFunc("GET /api/admin/server-time", AdminIPWhitelistMiddleware(RateLimitMiddleware(timeLimiter, GetServerTimeHandler)))
+	mux.HandleFunc("GET /api/admin/server-time", AdminIPWhitelistMiddleware(RateLimitMiddleware(timeLimiter, NoStoreMiddleware(GetServerTimeHandler))))
 	mux.HandleFunc("GET /api/captcha", RateLimitMiddleware(captchaLimiter, GetCaptchaHandler))
 
 	mux.HandleFunc("POST /api/report", RateLimitMiddleware(submitLimiter, SubmitReportHandler))
-	mux.HandleFunc("POST /api/report/track", RateLimitMiddleware(trackLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(TrackReportHandler))))
-	mux.HandleFunc("POST /api/report/follow-up", RateLimitMiddleware(submitLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(SubmitFollowUpHandler))))
+	mux.HandleFunc("POST /api/report/track", RateLimitMiddleware(trackLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(NoStoreMiddleware(TrackReportHandler)))))
+	mux.HandleFunc("POST /api/report/follow-up", RateLimitMiddleware(submitLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(NoStoreMiddleware(SubmitFollowUpHandler)))))
 
 	cspLimiter := NewIPRateLimiter(5.0, 50)
 	mux.HandleFunc("POST /api/security/csp-report", RateLimitMiddleware(cspLimiter, CSPReportHandler))
 
-	mux.HandleFunc("POST /api/admin/login", AdminIPWhitelistMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(LoginHandler)))))
-	mux.HandleFunc("POST /api/admin/login/verify-mfa", AdminIPWhitelistMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(VerifyMFAHandler)))))
+	mux.HandleFunc("POST /api/admin/login", AdminIPWhitelistMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(NoStoreMiddleware(LoginHandler))))))
+	mux.HandleFunc("POST /api/admin/login/verify-mfa", AdminIPWhitelistMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(NoStoreMiddleware(VerifyMFAHandler))))))
 	mux.HandleFunc("GET /api/admin/events", AdminAuthMiddleware(AdminEventsHandler))
 	mux.HandleFunc("POST /api/admin/2fa/setup", AdminAuthMiddleware(CSRFMiddleware(Setup2FAHandler)))
-	mux.HandleFunc("POST /api/admin/2fa/enable", AdminAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(Enable2FAHandler)))))
-	mux.HandleFunc("POST /api/admin/2fa/disable", AdminAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(Disable2FAHandler)))))
-	mux.HandleFunc("POST /api/admin/logout", LogoutHandler)
+	mux.HandleFunc("POST /api/admin/2fa/enable", AdminAuthMiddleware(CSRFMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(Enable2FAHandler))))))
+	mux.HandleFunc("POST /api/admin/2fa/disable", AdminAuthMiddleware(CSRFMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(Disable2FAHandler))))))
+	mux.HandleFunc("POST /api/admin/logout", AdminIPWhitelistMiddleware(CSRFMiddleware(NoStoreMiddleware(LogoutHandler))))
 	mux.HandleFunc("GET /api/admin/me", AdminAuthMiddleware(GetCurrentAdminHandler))
 	mux.HandleFunc("POST /api/admin/toggle-read", AdminAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(ToggleReadStatusHandler)))))
 	mux.HandleFunc("POST /api/admin/respond", AdminAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(RespondToReportHandler)))))
@@ -380,7 +419,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              bindAddr,
-		Handler:           secureHeadersMiddleware(mux),
+		Handler:           secureHeadersMiddleware(RequireHTTPSMiddleware(mux)),
 		ReadHeaderTimeout: 3 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

@@ -15,17 +15,23 @@ services:
       HERASAT_AES_KEY: ${HERASAT_AES_KEY:?err}
       HERASAT_HMAC_KEY: ${HERASAT_HMAC_KEY:-}
       HERASAT_COOKIE_SECURE: ${HERASAT_COOKIE_SECURE:-true}
-      HERASAT_TRUSTED_PROXIES: ${HERASAT_TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32}
+      HERASAT_TRUSTED_PROXIES: ${HERASAT_TRUSTED_PROXIES:-127.0.0.1/32}
       HERASAT_ADMIN_ALLOWED_CIDRS: ${HERASAT_ADMIN_ALLOWED_CIDRS:-}
       HERASAT_ADMIN_ALLOW_ANY: ${HERASAT_ADMIN_ALLOW_ANY:-false}
       HERASAT_CLAMAV_ENABLED: ${HERASAT_CLAMAV_ENABLED:-true}
       HERASAT_CLAMAV_ADDR: clamav:3310
       HERASAT_ALLOWED_ORIGINS: ${HERASAT_ALLOWED_ORIGINS:-}
-      HERASAT_ALLOWED_HOSTS: ${HERASAT_ALLOWED_HOSTS:-}
+      HERASAT_ALLOWED_HOSTS: ${HERASAT_ALLOWED_HOSTS:-localhost,127.0.0.1,app}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
     volumes:
       - herasat_uploads:/app/secure_uploads
       - herasat_backups:/app/backups

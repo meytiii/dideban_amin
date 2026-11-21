@@ -1,16 +1,16 @@
-# Graph Report - Setad_Khabari_HMD  (2026-11-10)
+# Graph Report - Setad_Khabari_HMD  (2026-11-21)
 
 ## Corpus Check
-- 311 files · ~501,325 words
+- 311 files · ~508,314 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3510 nodes · 5024 edges · 236 communities (213 shown, 23 thin omitted)
+- 3540 nodes · 5054 edges · 224 communities (209 shown, 15 thin omitted)
 - Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 559 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0e121c5d`
+- Built from commit: `f9af846c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,7 +29,7 @@
 - hallmark/SKILL.md
 - Recipes
 - Study — extracting design DNA from a screenshot or URL
-- admin_handlers.go
+- net/http.Request
 - Hero enrichment — when, what, and how much
 - Theme — Carnival
 - Interaction and states
@@ -78,7 +78,7 @@
 - Contents
 - Manual Update Workflow
 - Output contract & scope
-- AnalyticsResponse
+- admin_handlers.go
 - database/sql.DB
 - Design System: سامانه دیده‌بان امین - ستاد خبری و دریافت گزارش‌های مردمی حراست همدان
 - createShamsiDateRangePicker
@@ -88,20 +88,20 @@
 - herasat.local/backend
 - antislop-layoutmobile
 - LoginHandler
-- workflows/hallmark.md
+- 4. Fix tasks (only for Partial / Missing / Unverified controls)
 - Scan Commands by Platform
 - Data Flow Classification — Trust Levels L1-L4
-- CSRFMiddleware
+- SubmitReportHandler
 - VerifyCaptcha
 - metadata.go
 - Colors
 - rules/graphify.md
-- workflows/graphify.md
+- AI Supply Chain Security
 - Cross-Site Request Forgery (CSRF)
-- network.go
+- main
 - generate_docx.py
 - rules/caveman.md
-- workflows/caveman.md
+- Model Access & Cost Control
 - profanity.go
 - getTestDB
 - Typography
@@ -111,8 +111,8 @@
 - remediation_verification_test.go
 - Impeccable Design Quality & Craft Floor
 - Design Taste Frontend Rules
-- workflows/impeccable.md
-- workflows/taste.md
+- Data Privacy & Compliance
+- Runtime Security
 - Verbose Error / Debug Mode in Production
 - vbsec — Security Scanner cho Vibe Coders (Antigravity variant)
 - Command Injection
@@ -127,7 +127,7 @@
 - Insecure Deserialization
 - Server-Side Request Forgery (SSRF)
 - README.md
-- main
+- caveman/SKILL.md
 - showToast
 - initAppTooltips
 - applyFilters
@@ -200,12 +200,12 @@
 - TypeScript/JavaScript Specialization
 - Chunking Strategy
 - PHP Specialization
-- NewClamAVScanner
+- graphify/SKILL.md
 - security.go
 - InitCrypto
-- Language Detection
+- impeccable/SKILL.md
 - Go Specialization
-- Container Security (Phase 10) — Added 2026-02
+- taste/SKILL.md
 - owasp-security/SKILL.md
 - load-rules.sh
 - .NET 10 Specialization Rules
@@ -225,11 +225,9 @@
 - antislop
 - Part 1: AI Slop Patterns (Warning Signs)
 - App & Dashboard
-- AI/LLM Security (Phase 11) — Added 2026-02
 - Web Baseline
 - security-audit/SKILL.md
 - The Craftsmanship Standard
-- Audit Workflow (6 Stages)
 - Delivery Gate (Mandatory)
 - Scan Commands & Tools
 - Part 3: Liveliness Toolkit
@@ -237,18 +235,8 @@
 - auth_hardening_test.go
 - Dockerfile Security
 - openForwardModal
-- Secrets Management
 - promptBulkDeletePhrase
 - CI/CD Pipeline Security
-- Kubernetes-Specific
-- f2-sticky-scroll-stack.md
-- ft2-inline-rule-single-line.md
-- h6-photographic-fold.md
-- s4-inline-no-break.md
-- f3-tabular-spec-sheet.md
-- h9-custom-illustration-centerpiece.md
-- n13-inline-cmdk-pill.md
-- ReportDetail
 
 ## God Nodes (most connected - your core abstractions)
 1. `adminFromContext()` - 43 edges
@@ -277,7 +265,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (236 total, 23 thin omitted)
+## Communities (224 total, 15 thin omitted)
 
 ### Community 0 - "Components"
 Cohesion: 0.06
@@ -285,7 +273,7 @@ Nodes (35): 10. Persian Jalali Date-Range Popover (`.date-range-popover`), 11. I
 
 ### Community 1 - "component-cookbook.md"
 Cohesion: 0.02
-Nodes (42): C1 · Outlined chip, C2 · Inline form-as-CTA, C3 · Typographic link, C4 · Sticky bottom bar, F1 · Bento grid, F4 · Step sequence, F5 · Annotated screenshot, F6 · Product card grid (+34 more)
+Nodes (48): C1 · Outlined chip, C2 · Inline form-as-CTA, C3 · Typographic link, C4 · Sticky bottom bar, F1 · Bento grid, F2 · Sticky-scroll stack, F3 · Tabular spec sheet, F4 · Step sequence (+40 more)
 
 ### Community 2 - "Security Audit Checklist (Full Platform)"
 Cohesion: 0.04
@@ -296,8 +284,8 @@ Cohesion: 0.05
 Nodes (44): Abstract backgrounds, App mockups / device frames, Assets — sourcing canon for icons, logos, illustrations, photography, video, Avoid, Avoid, Avoid, Avoid, Avoid (+36 more)
 
 ### Community 4 - "mfa.go"
-Cohesion: 0.18
-Nodes (19): GetHMACKey(), GetMFAPendingHMACKey(), GenerateBase32Secret(), GenerateMFAPendingToken(), GenerateTakeoverToken(), GenerateTOTPCode(), normalizeTOTPCode(), ValidateMFAPendingToken() (+11 more)
+Cohesion: 0.14
+Nodes (22): GetHMACKey(), GetMFAPendingHMACKey(), GenerateBase32Secret(), GenerateMFAPendingToken(), GenerateTakeoverToken(), GenerateTOTPCode(), normalizeTOTPCode(), ValidateMFAPendingToken() (+14 more)
 
 ### Community 5 - "macrostructures.md"
 Cohesion: 0.05
@@ -324,8 +312,8 @@ Cohesion: 0.07
 Nodes (28): 0. Pre-flight scan, 1. Design-context gate, 2.5. Check project memory, 2.6. Theme route — studied-DNA, catalog, or custom, 2. Pick a macrostructure FIRST, 3. Load the visual ruleset, 4. Decide on hero enrichment, 5. Preview (+20 more)
 
 ### Community 11 - "hallmark/SKILL.md"
-Cohesion: 0.21
-Nodes (3): H7 · Demo Video — Clipped-by-viewport-edge, Preview-block worked examples, `hallmark audit`
+Cohesion: 0.19
+Nodes (4): H7 · Demo Video — Clipped-by-viewport-edge, H9 · Custom Illustration Centerpiece, Preview-block worked examples, `hallmark audit`
 
 ### Community 12 - "Recipes"
 Cohesion: 0.07
@@ -335,9 +323,9 @@ Nodes (27): Accessibility ground truth, Button press, Command palette navigation
 Cohesion: 0.08
 Nodes (26): After the file is written, Emitting a `design.md` from `study`, Image-mode template, Junk-or-blocked detection, Limits and disclaimers, Refusal — when not to study, Remote URL safety, Source mode — image or URL (+18 more)
 
-### Community 14 - "admin_handlers.go"
-Cohesion: 0.12
-Nodes (63): getIP(), BulkUserActionHandler(), canAdminAccessReport(), ClassifyReportHandler(), CreateUserHandler(), DeleteReportHandler(), DeleteUserHandler(), DisableUser2FAHandler() (+55 more)
+### Community 14 - "net/http.Request"
+Cohesion: 0.16
+Nodes (45): GetCurrentAdminHandler(), getIP(), BulkUserActionHandler(), canAdminAccessReport(), ClassifyReportHandler(), CreateUserHandler(), DeleteReportHandler(), DeleteUserHandler() (+37 more)
 
 ### Community 15 - "Hero enrichment — when, what, and how much"
 Cohesion: 0.09
@@ -428,15 +416,15 @@ Cohesion: 0.14
 Nodes (26): applyAdminUsersFilter(), initActionSearchBar(), closeDropdown(), closeSearch(), computeAndRender(), executeItem(), openDropdown(), renderItems() (+18 more)
 
 ### Community 37 - "Genre — atmospheric"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (10): Genre — atmospheric, Nav and footer voice, Reference register, Stamp signature, Themes that belong, Voice, Voice fixtures, What this genre allows (+2 more)
 
 ### Community 38 - "Genre — modern-minimal"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (10): Genre — modern-minimal, Nav and footer voice, Reference register (for the LLM, not credited to anyone), Stamp signature, Themes that belong, Voice, Voice fixtures, What this genre allows (+2 more)
 
 ### Community 39 - "Genre — playful"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (10): Genre — playful, Nav and footer voice, Reference register, Stamp signature, Themes that belong, Voice, Voice fixtures, What this genre allows (+2 more)
 
 ### Community 40 - "§ Multi-page flow — design.md first, then redesign"
@@ -444,7 +432,7 @@ Cohesion: 0.20
 Nodes (10): 1. Read the project, then pause, 2. Produce `design.md` at the project root, 3. Redesign each page reading from `design.md`, 4. Diversification rule — INVERTED for multi-page, 5. When to amend `design.md` instead of overriding, `hallmark redesign`, § Multi-page flow — design.md first, then redesign, Non-destructive implementation rule (+2 more)
 
 ### Community 41 - "Genre — editorial (default)"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (9): Genre — editorial (default), Nav and footer voice, Stamp signature, Themes that belong, Voice, Voice fixtures, What this genre allows, What this genre disallows (+1 more)
 
 ### Community 42 - "Layout and space"
@@ -488,16 +476,16 @@ Cohesion: 0.13
 Nodes (36): adminFetch(), closeDetailView(), connectAdminSSE(), createReportStatusBadge(), deleteReportPermanently(), downloadAdminFile(), escapeHTML(), exportReportsToCSV() (+28 more)
 
 ### Community 53 - "AI/LLM Security Deep Dive"
-Cohesion: 0.07
-Nodes (29): AI-Assisted Security Tools, AI/LLM Security Deep Dive, AI Supply Chain Security, Anthropic Constitutional AI Approach, API Key Security, Available Tools (as of 2026-02), Behavioral Monitoring, Claude Code Security Specifics (+21 more)
+Cohesion: 0.12
+Nodes (17): AI-Assisted Security Tools, AI/LLM Security Deep Dive, Anthropic Constitutional AI Approach, Available Tools (as of 2026-02), Claude Code Security Specifics, Code Execution Safety, Content Filtering, Defense Checklist (+9 more)
 
 ### Community 54 - "Outdated Dependency (Known CVE)"
 Cohesion: 0.11
 Nodes (18): Cross-references, Cách reasoning (KHÔNG pattern-match thuần), Examples, Fix recommendation, Go / Ruby, HIGH — flag, Intent, Java / Maven (+10 more)
 
 ### Community 56 - "Security Audit Skill"
-Cohesion: 0.25
-Nodes (8): Overview, Quick Start Example, Reference Files, Scripts, `scripts/self-update.py` — Security Intelligence Self-Update, Security Audit Skill, Severity Definitions, Tool Recommendations
+Cohesion: 0.07
+Nodes (29): 10.1 Dockerfile Security, 10.2 Image Supply Chain, 10.3 Runtime Security, 10.4 Secrets Management, 10.5 Network & Orchestration, 10.6 Logging & Monitoring, 11.1 Prompt Injection, 11.2 Model Access Control (+21 more)
 
 ### Community 57 - "Electron Security Guide"
 Cohesion: 0.12
@@ -523,13 +511,13 @@ Nodes (13): 1. New Vulnerability Type, 2. New Scan Pattern, 3. New Tool, 4. New 
 Cohesion: 0.50
 Nodes (3): Output contract, Output contract & scope, Scope and limits
 
-### Community 63 - "AnalyticsResponse"
-Cohesion: 0.29
-Nodes (7): AnalyticsResponse, CategoryCount, ClassificationAnalytics, ClassificationCount, MonthCount, PriorityCount, TypeCount
+### Community 63 - "admin_handlers.go"
+Cohesion: 0.10
+Nodes (32): ExportReportDocxHandler(), formatJalaliTime(), GetAuditLogsHandler(), GetReportsHandler(), getRestrictedSubprocessEnv(), gregorianToJalali(), isWorkingPythonRuntime(), resolvePythonBinary() (+24 more)
 
 ### Community 64 - "database/sql.DB"
 Cohesion: 0.07
-Nodes (32): dumpViaPgDumpToFile(), executeRestoredSQLGz(), getPgDumpPath(), getPsqlPath(), parseDBConn(), PerformBackup(), RestoreBackup(), restoreLegacyV1Backup() (+24 more)
+Nodes (31): dumpViaPgDumpToFile(), executeRestoredSQLGz(), getPgDumpPath(), getPsqlPath(), parseDBConn(), PerformBackup(), RestoreBackup(), restoreLegacyV1Backup() (+23 more)
 
 ### Community 65 - "Design System: سامانه دیده‌بان امین - ستاد خبری و دریافت گزارش‌های مردمی حراست همدان"
 Cohesion: 0.15
@@ -540,24 +528,28 @@ Cohesion: 0.17
 Nodes (19): createShamsiDateRangePicker(), closePopover(), commitDateRange(), openPopover(), renderCalendar(), renderCalendarHighlights(), resetRange(), fetchServerTime() (+11 more)
 
 ### Community 67 - "crypto.go"
-Cohesion: 0.09
-Nodes (40): DecryptAES(), DecryptBoundField(), DecryptFileBytes(), DecryptFilePath(), decryptFilePayload(), DecryptWithAAD(), decryptWithKey(), deriveKey() (+32 more)
+Cohesion: 0.12
+Nodes (29): DecryptAES(), DecryptBoundField(), DecryptFileBytes(), DecryptFilePath(), decryptFilePayload(), DecryptWithAAD(), decryptWithKey(), deriveKey() (+21 more)
 
 ### Community 68 - "Tone & Voice"
 Cohesion: 0.05
 Nodes (38): Actorless Passive, All-Caps Emphasis, antislop-copywriting, Aphorism Formulas, Boldface Overuse, Chatbot Closers, Copywriting Skill Checklist, Draft, audit, final (+30 more)
 
 ### Community 69 - "Container Security Guide"
-Cohesion: 0.12
-Nodes (17): Alerts to Configure, Container Security Guide, Dangerous Flags (Audit for These), Defense Checklist, Docker Compose Network Isolation, Docker Run Hardening, Docker Socket Exposure, Image Supply Chain (+9 more)
+Cohesion: 0.10
+Nodes (21): Alerts to Configure, Bad vs Good Patterns, Container Security Guide, Defense Checklist, Docker Compose Network Isolation, Image Supply Chain, Kubernetes Network Policies, Kubernetes Secrets Hardening (+13 more)
 
 ### Community 71 - "antislop-layoutmobile"
 Cohesion: 0.06
 Nodes (30): 100vh Sections, antislop-layoutmobile, Bottom Nav That Eats Content, Breakpoint Driven by Device List, Breakpoints, Columns That Don't Collapse, Desktop-Only Layout, Desktop-Sized Everything (+22 more)
 
 ### Community 72 - "LoginHandler"
-Cohesion: 0.26
-Nodes (13): generateSessionToken(), GetCurrentAdminHandler(), init(), LoginHandler(), LogoutHandler(), ChangeMyPasswordHandler(), HashPassword(), VerifyPassword() (+5 more)
+Cohesion: 0.16
+Nodes (23): generateSessionToken(), init(), LoginHandler(), LogoutHandler(), AdminAuthMiddleware(), ChangeMyPasswordHandler(), ResetUserPasswordHandler(), SuperuserAuthMiddleware() (+15 more)
+
+### Community 73 - "4. Fix tasks (only for Partial / Missing / Unverified controls)"
+Cohesion: 0.06
+Nodes (31): 1. Project context, 2. Status overview, 3. Already implemented (DO NOT CHANGE), 4. Fix tasks (only for Partial / Missing / Unverified controls), 5. Human-only actions, 6. Additional vulnerabilities, 7. Instructions for the fixing agent, ADD-01: Default `HERASAT_TRUSTED_PROXIES` trusts all RFC1918 private networks (IP Spoofing) (+23 more)
 
 ### Community 74 - "Scan Commands by Platform"
 Cohesion: 0.25
@@ -567,13 +559,13 @@ Nodes (8): AI/LLM 🤖, Backend (Node.js), Backend 🖥️ (Python), Container �
 Cohesion: 0.11
 Nodes (18): Bot/messaging, Bốn mức tin cậy, Data Flow Classification — Trust Levels L1-L4, File system / streams, L1 — Untrusted sources (LUÔN coi là attacker-controlled), L2 — Database / persistent storage, L3 — Internal code, L4 — System / runtime (+10 more)
 
-### Community 76 - "CSRFMiddleware"
-Cohesion: 0.43
-Nodes (6): CSRFMiddleware(), isOriginAllowed(), logThrottledCSRFAudit(), truncateRunes(), TestCSRFAuditThrottling(), TestCSRFMiddlewareJSONErrors()
+### Community 76 - "SubmitReportHandler"
+Cohesion: 0.25
+Nodes (14): RespondToReportHandler(), UpdateInternalNotesHandler(), EncryptBoundField(), HashTrackingCode(), generateTrackingCode(), SubmitFollowUpHandler(), SubmitReportHandler(), TrackReportHandler() (+6 more)
 
 ### Community 77 - "VerifyCaptcha"
-Cohesion: 0.14
-Nodes (19): cryptoRandInt(), GenerateCaptchaToken(), GenerateMathCaptchaSVG(), generateNoiseElements(), GetCaptchaHandler(), renderObfuscatedChars(), VerifyCaptcha(), DecryptCaptchaPayload() (+11 more)
+Cohesion: 0.13
+Nodes (20): cryptoRandInt(), GenerateCaptchaToken(), GenerateMathCaptchaSVG(), generateNoiseElements(), GetCaptchaHandler(), renderObfuscatedChars(), VerifyCaptcha(), DecryptCaptchaPayload() (+12 more)
 
 ### Community 78 - "metadata.go"
 Cohesion: 0.09
@@ -583,25 +575,33 @@ Nodes (33): decodePDFNameToken(), InspectOOXML(), isPDFDelimiter(), SanitizeAtta
 Cohesion: 0.40
 Nodes (5): Colors, Named Rules, Neutral, Primary, Status & Accents
 
+### Community 81 - "AI Supply Chain Security"
+Cohesion: 0.50
+Nodes (4): AI Supply Chain Security, Behavioral Monitoring, Dependency Risks, Model Distillation Attacks
+
 ### Community 82 - "Cross-Site Request Forgery (CSRF)"
 Cohesion: 0.11
 Nodes (17): Cookie attributes thiếu, Cross-references, Cross-Site Request Forgery (CSRF), Cách reasoning (KHÔNG pattern-match thuần), Django (cảnh báo nếu tắt), Examples, Fix recommendation, HIGH — flag (+9 more)
 
-### Community 83 - "network.go"
-Cohesion: 0.17
-Nodes (22): net.IP, net.IPNet, GetAdminAllowedCIDRs(), GetTrustedProxies(), InitNetworkSecurity(), ipInCIDRs(), isAdminAccessAllowed(), parseCIDRs() (+14 more)
+### Community 83 - "main"
+Cohesion: 0.06
+Nodes (49): CheckClamAVStartup(), NewClamAVScanner(), isKnownPlaceholderKey(), compress/gzip.Writer, io.Reader, net/http.Handler, net.IP, net.IPNet (+41 more)
 
 ### Community 84 - "generate_docx.py"
 Cohesion: 0.50
 Nodes (7): format_persian_text_with_dates(), main(), populate_docx(), replace_in_table(), replace_placeholders_in_paragraph(), set_english_formatting(), set_persian_formatting()
+
+### Community 86 - "Model Access & Cost Control"
+Cohesion: 0.50
+Nodes (4): API Key Security, Model Access & Cost Control, Rate Limiting Requirements, Spending Controls
 
 ### Community 87 - "profanity.go"
 Cohesion: 0.20
 Nodes (17): normalizeForSearch(), cleanRune(), collapseRepeatedRunes(), containsBoundedPhrase(), ContainsVulgarLanguage(), hasVulgarLatinSuffix(), hasVulgarPersianSuffix(), init() (+9 more)
 
 ### Community 88 - "getTestDB"
-Cohesion: 0.10
-Nodes (19): NewUsedCaptchaStore(), NewAccountLockoutManager(), NewSessionManager(), TestCaptchaPersistenceTryRedeem(), TestDeactivatedUserLoginMessage(), TestDeactivatedUserSessionTermination(), TestExpireUserPasswordSelfCheck(), TestAccountLockoutConcurrentFailures() (+11 more)
+Cohesion: 0.09
+Nodes (21): NewUsedCaptchaStore(), NewAccountLockoutManager(), NewSessionManager(), TestAuditFailClosed(), TestCaptchaPersistenceTryRedeem(), TestDeactivatedUserLoginMessage(), TestDeactivatedUserSessionTermination(), TestExpireUserPasswordSelfCheck() (+13 more)
 
 ### Community 89 - "Typography"
 Cohesion: 0.50
@@ -620,8 +620,16 @@ Cohesion: 0.08
 Nodes (23): 10. Header Action Buttons (Icon-Only Pattern), 11. Animated Floating Label Input Architecture, 12. Modern Refined Badge Architecture (`badge-2`, `.badge-2`), 1. Form Validation & Persian Error Mandate, 2. Bespoke Top-Level Alert Architecture (`IconAlert`), 3. Dropdown Anti-Slop Selection Overlay Standard, 4. Universal Password Visibility Toggle, 5. 6-Cell OTP Square Input Architecture (+15 more)
 
 ### Community 93 - "remediation_verification_test.go"
-Cohesion: 0.21
-Nodes (9): NewSSEBroker(), parseInteger(), parsePositiveInt(), TestPublicTrackingOmitsAdminUsername(), TestRemediationPaginationClampingBounds(), TestRemediationSessionRevocationLifecycle(), TestRemediationSSEBrokerRoleScoping(), TestSSEBrokerClientLifecycleAndBroadcast() (+1 more)
+Cohesion: 0.19
+Nodes (10): NewSSEBroker(), parseInteger(), parsePositiveInt(), TestPublicTrackingOmitsAdminUsername(), TestRemediationPaginationClampingBounds(), TestRemediationSessionRevocationLifecycle(), TestRemediationSSEBrokerRoleScoping(), TestAdminEventsHandlerStreamAndContextDone() (+2 more)
+
+### Community 96 - "Data Privacy & Compliance"
+Cohesion: 0.50
+Nodes (4): Compliance Checklist, Data Flow Audit, Data Privacy & Compliance, Provider Agreements
+
+### Community 97 - "Runtime Security"
+Cohesion: 0.50
+Nodes (4): Dangerous Flags (Audit for These), Docker Run Hardening, Docker Socket Exposure, Runtime Security
 
 ### Community 98 - "Verbose Error / Debug Mode in Production"
 Cohesion: 0.11
@@ -665,7 +673,7 @@ Nodes (5): initRadioGroupBase(), getRelativeRect(), setValue(), updateActiveIndi
 
 ### Community 108 - "testing.T"
 Cohesion: 0.06
-Nodes (44): context.Context, testing.T, contextWithAdmin(), NewIPRateLimiter(), TestAdminAuthMiddlewareJSONErrors(), TestAdminLogoutExemptFromCSRFAndSession(), TestConcurrentLoginParallelPersistence(), TestExtendUserPasswordHandler() (+36 more)
+Nodes (44): context.Context, testing.T, contextWithAdmin(), TestAdminAuthMiddlewareJSONErrors(), TestAdminLogoutExemptFromCSRFAndSession(), TestConcurrentLoginParallelPersistence(), TestCSRFAuditThrottling(), TestCSRFMiddlewareJSONErrors() (+36 more)
 
 ### Community 109 - "Insecure Deserialization"
 Cohesion: 0.12
@@ -674,10 +682,6 @@ Nodes (16): CRITICAL — flag, Cross-references, Cách reasoning (KHÔNG pattern
 ### Community 110 - "Server-Side Request Forgery (SSRF)"
 Cohesion: 0.12
 Nodes (16): Cross-references, Cách reasoning (KHÔNG pattern-match thuần), Examples, Fix recommendation, Go / Java, HIGH — flag, Intent, JavaScript / Node (+8 more)
-
-### Community 112 - "main"
-Cohesion: 0.12
-Nodes (24): AdminAuthMiddleware(), SuperuserAuthMiddleware(), isKnownPlaceholderKey(), compress/gzip.Writer, net/http.Handler, net/http.HandlerFunc, CSPReportHandler(), getDBConnStr() (+16 more)
 
 ### Community 113 - "showToast"
 Cohesion: 0.17
@@ -704,8 +708,8 @@ Cohesion: 0.60
 Nodes (4): getOrCreateDialog(), promoteTemporarily(), showConfirmDialog(), trapFocus()
 
 ### Community 119 - "vbs-scan-security/SKILL.md"
-Cohesion: 0.25
-Nodes (3): Nguyên tắc, Sub-Agent Prompts (LARGE mode), Template prompt chính
+Cohesion: 0.20
+Nodes (6): Algorithm, Edge cases, Frontend framework detection (sub-classification), Language Detection, Phase chuyên sâu, Pseudocode
 
 ### Community 120 - "public/js/confirm.js"
 Cohesion: 0.60
@@ -956,36 +960,24 @@ Cohesion: 0.20
 Nodes (9): Backend, Contributing, Files in this folder, Framework coverage, Frontend, Generic rules that apply as-is (no TS-specific override needed), Language detection scope, ORM/DB (+1 more)
 
 ### Community 184 - "Chunking Strategy"
-Cohesion: 0.22
-Nodes (9): Chunking Strategy, Edge cases, Mục tiêu, Output format cho main orchestrator, Pseudocode, Rules để cân bằng, Strategy mặc định: Top-level folder, Strategy thay thế: Theo extension cluster (+1 more)
+Cohesion: 0.14
+Nodes (12): Chunking Strategy, Edge cases, Mục tiêu, Output format cho main orchestrator, Pseudocode, Rules để cân bằng, Strategy mặc định: Top-level folder, Strategy thay thế: Theo extension cluster (+4 more)
 
 ### Community 185 - "PHP Specialization"
 Cohesion: 0.25
 Nodes (7): Contributing, Files in this folder, Frameworks covered, How override works, PHP Specialization, PHP-specific note, Reasoning still applies
 
-### Community 186 - "NewClamAVScanner"
-Cohesion: 0.23
-Nodes (10): CheckClamAVStartup(), NewClamAVScanner(), io.Reader, ClamAVScanner, startMockClamAVServer(), TestClamAVCleanFile(), TestClamAVDisabledBypassesNetwork(), TestClamAVFailClosedWhenUnreachable() (+2 more)
-
 ### Community 187 - "security.go"
-Cohesion: 0.09
-Nodes (35): executeDeleteReportIDs(), formatJalaliTime(), gregorianToJalali(), RedactReportHandler(), computeAuditHash(), computeLegacyAuditHash(), executeAuditLogTx(), getLatestAuditHashLocked() (+27 more)
+Cohesion: 0.13
+Nodes (27): executeDeleteReportIDs(), computeAuditHash(), computeLegacyAuditHash(), executeAuditLogTx(), getLatestAuditHashLocked(), isAuditStrict(), logAuditTxWithDetail(), logAuditWithDetail() (+19 more)
 
 ### Community 188 - "InitCrypto"
-Cohesion: 0.18
-Nodes (10): InitCrypto(), testing.M, TestDocxSandboxMaliciousPayload(), TestReencryptLegacyData(), TestAADRowSwapAttack(), TestKeyRingRotation(), TestScopedSSEAccessControl(), TestTrackingCodeHMACIndependence() (+2 more)
-
-### Community 189 - "Language Detection"
-Cohesion: 0.29
-Nodes (6): Algorithm, Edge cases, Frontend framework detection (sub-classification), Language Detection, Phase chuyên sâu, Pseudocode
+Cohesion: 0.21
+Nodes (9): InitCrypto(), testing.M, TestDocxSandboxMaliciousPayload(), TestAADRowSwapAttack(), TestKeyRingRotation(), TestScopedSSEAccessControl(), TestTrackingCodeHMACIndependence(), TestUnboundFallbackRejection() (+1 more)
 
 ### Community 190 - "Go Specialization"
 Cohesion: 0.29
 Nodes (6): Contributing, Files in this folder, Frameworks covered, Go Specialization, How override works, Reasoning still applies
-
-### Community 191 - "Container Security (Phase 10) — Added 2026-02"
-Cohesion: 0.29
-Nodes (7): 10.1 Dockerfile Security, 10.2 Image Supply Chain, 10.3 Runtime Security, 10.4 Secrets Management, 10.5 Network & Orchestration, 10.6 Logging & Monitoring, Container Security (Phase 10) — Added 2026-02
 
 ### Community 193 - "load-rules.sh"
 Cohesion: 0.47
@@ -1059,10 +1051,6 @@ Nodes (8): Accessibility, Copywriting & Content, Decorative Elements, Functional
 Cohesion: 0.25
 Nodes (8): App & Dashboard, Charts Without a Question, Default Dashboard Shell, Filler Activity Feed, Filler Data in Fields and Columns, Generic Table Columns, Placeholder Empty and Loading States, Stat Cards With Invented Numbers
 
-### Community 211 - "AI/LLM Security (Phase 11) — Added 2026-02"
-Cohesion: 0.29
-Nodes (7): 11.1 Prompt Injection, 11.2 Model Access Control, 11.3 Output Safety, 11.4 Data Privacy & Training, 11.5 AI Supply Chain, 11.6 AI-Assisted Security Tools Integration, AI/LLM Security (Phase 11) — Added 2026-02
-
 ### Community 212 - "Web Baseline"
 Cohesion: 0.29
 Nodes (4): Document basics, Runtime, Security defaults, Web Baseline
@@ -1070,10 +1058,6 @@ Nodes (4): Document basics, Runtime, Security defaults, Web Baseline
 ### Community 214 - "The Craftsmanship Standard"
 Cohesion: 0.33
 Nodes (6): C-1 — Intentionality, C-2 — Functional Completeness, C-3 — Content-Driven Composition, C-4 — Resilience, C-5 — Evidence Over Claims, The Craftsmanship Standard
-
-### Community 215 - "Audit Workflow (6 Stages)"
-Cohesion: 0.29
-Nodes (7): Audit Workflow (6 Stages), Stage 1 — Context Building, Stage 2 — Threat Modeling (STRIDE), Stage 3 — Systematic Scanning, Stage 4 — Deep Analysis, Stage 5 — Report Writing, Stage 6 — Feedback Loop & Self-Update
 
 ### Community 216 - "Delivery Gate (Mandatory)"
 Cohesion: 0.40
@@ -1103,10 +1087,6 @@ Nodes (5): Base Image Selection, Common Dockerfile Vulnerabilities, Dockerfile S
 Cohesion: 0.50
 Nodes (5): fetchForwardingRecipients(), openForwardModal(), renderRecipientList(), renderRecipientListSkeleton(), updateSelectedRecipientsCounter()
 
-### Community 224 - "Secrets Management"
-Cohesion: 0.50
-Nodes (4): Bad vs Good Patterns, Kubernetes Secrets Hardening, Orchestrator Secrets, Secrets Management
-
 ### Community 225 - "promptBulkDeletePhrase"
 Cohesion: 0.46
 Nodes (8): promptBulkDeletePhrase(), cleanup(), normalizePhrase(), onBackdrop(), onCancel(), onConfirm(), onInput(), onKeyDown()
@@ -1115,33 +1095,25 @@ Nodes (8): promptBulkDeletePhrase(), cleanup(), normalizePhrase(), onBackdrop(),
 Cohesion: 0.50
 Nodes (4): CI/CD Pipeline Security, CI Integration Examples, Image Build Pipeline, Pipeline Checklist
 
-### Community 227 - "Kubernetes-Specific"
-Cohesion: 0.50
-Nodes (4): Kubernetes-Specific, Pod Security Standards, RBAC Audit Points, Secure Pod Template
-
-### Community 235 - "ReportDetail"
-Cohesion: 0.50
-Nodes (4): RegionalResponseItem, ReportAttachmentItem, ReportDetail, RepDetailTest
-
 ## Knowledge Gaps
-- **1973 isolated node(s):** `AdminUserItem`, `AuditLogItem`, `RecipientUserItem`, `ForwardReportRequest`, `ForwardHistoryItem` (+1968 more)
+- **2000 isolated node(s):** `AdminUserItem`, `AuditLogItem`, `RecipientUserItem`, `ForwardReportRequest`, `ForwardHistoryItem` (+1995 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Custom craft — how to hand-build hero artwork` connect `Custom craft — how to hand-build hero artwork` to `hallmark/SKILL.md`?**
   _High betweenness centrality (0.005) - this node is a cross-community bridge._
+- **Why does `Macrostructures` connect `Macrostructures` to `macrostructures.md`?**
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **Why does `Assets — sourcing canon for icons, logos, illustrations, photography, video` connect `Assets — sourcing canon for icons, logos, illustrations, photography, video` to `hallmark/SKILL.md`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
-- **Why does `Study — extracting design DNA from a screenshot or URL` connect `Study — extracting design DNA from a screenshot or URL` to `hallmark/SKILL.md`?**
-  _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **Are the 40 inferred relationships involving `adminFromContext()` (e.g. with `GetCurrentAdminHandler()` and `BulkUserActionHandler()`) actually correct?**
   _`adminFromContext()` has 40 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 38 inferred relationships involving `getIP()` (e.g. with `GetTrustedProxies()` and `ipInCIDRs()`) actually correct?**
   _`getIP()` has 38 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `AdminUserItem`, `AuditLogItem`, `RecipientUserItem` to the rest of the system?**
-  _1973 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2000 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Components` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
