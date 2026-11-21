@@ -227,6 +227,12 @@ BEFORE UPDATE ON reports
 FOR EACH ROW
 EXECUTE FUNCTION touch_reports_updated_at();
 
+DROP TRIGGER IF EXISTS trg_admin_users_updated_at ON admin_users;
+CREATE TRIGGER trg_admin_users_updated_at
+BEFORE UPDATE ON admin_users
+FOR EACH ROW
+EXECUTE FUNCTION touch_reports_updated_at();
+
 CREATE OR REPLACE FUNCTION prevent_audit_log_modification()
 RETURNS TRIGGER AS $$
 BEGIN

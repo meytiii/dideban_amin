@@ -39,14 +39,12 @@ type UsedCaptchaStore struct {
 	db       *sql.DB
 	initOnce sync.Once
 	tokens   map[string]int64
-	attempts map[string]int
 }
 
 func NewUsedCaptchaStore(db *sql.DB) *UsedCaptchaStore {
 	return &UsedCaptchaStore{
-		db:       db,
-		tokens:   make(map[string]int64),
-		attempts: make(map[string]int),
+		db:     db,
+		tokens: make(map[string]int64),
 	}
 }
 
@@ -80,27 +78,6 @@ func (s *UsedCaptchaStore) getDB() *sql.DB {
 	panic("FATAL: UsedCaptchaStore called before database initialization")
 }
 
-func (s *UsedCaptchaStore) RecordFailure(signature string, expiresAt int64) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.attempts) > 10000 {
-		s.attempts = make(map[string]int)
-	}
-	s.attempts[signature]++
-	if s.attempts[signature] >= 2 {
-		delete(s.attempts, signature)
-		s.tokens[signature] = expiresAt
-		if db := s.db; db != nil {
-			_, _ = db.Exec(`
-				INSERT INTO used_captcha_tokens (signature_b64, expires_at)
-				VALUES ($1, TO_TIMESTAMP($2))
-				ON CONFLICT (signature_b64) DO NOTHING`, signature, expiresAt)
-		}
-		return true
-	}
-	return false
-}
-
 func (s *UsedCaptchaStore) TryRedeem(signature string, expiresAt int64) bool {
 	now := time.Now().Unix()
 	if now > expiresAt {
@@ -108,7 +85,6 @@ func (s *UsedCaptchaStore) TryRedeem(signature string, expiresAt int64) bool {
 	}
 
 	s.mu.Lock()
-	delete(s.attempts, signature)
 	if exp, exists := s.tokens[signature]; exists {
 		s.mu.Unlock()
 		if now <= exp {
@@ -162,7 +138,6 @@ func (s *UsedCaptchaStore) StartReaper(interval time.Duration) {
 			for sig, exp := range s.tokens {
 				if now.Unix() > exp {
 					delete(s.tokens, sig)
-					delete(s.attempts, sig)
 				}
 			}
 			s.mu.Unlock()
@@ -226,12 +201,12 @@ func VerifyCaptcha(token, userAnswerStr string) bool {
 
 	userAnswer, err := strconv.Atoi(strings.TrimSpace(userAnswerStr))
 	if err != nil {
-		UsedCaptchas.RecordFailure(sigB64, payload.ExpiresAt)
+		_ = UsedCaptchas.TryRedeem(sigB64, payload.ExpiresAt)
 		return false
 	}
 
 	if userAnswer != payload.Answer {
-		UsedCaptchas.RecordFailure(sigB64, payload.ExpiresAt)
+		_ = UsedCaptchas.TryRedeem(sigB64, payload.ExpiresAt)
 		return false
 	}
 

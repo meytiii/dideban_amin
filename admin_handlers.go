@@ -1069,7 +1069,9 @@ func ClassifyReportHandler(w http.ResponseWriter, r *http.Request) {
 		ReportID       int64  `json:"report_id"`
 		Classification string `json:"classification"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "درخواست نامعتبر است.", http.StatusBadRequest)
 		return
 	}
@@ -1974,7 +1976,9 @@ func ExtendUserPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		UserID   int64  `json:"user_id"`
 		Username string `json:"username"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		writeAuthJSONError(w, http.StatusBadRequest, "bad_request", "داده‌های ارسالی نامعتبر است.")
 		return
 	}
@@ -2032,17 +2036,19 @@ func ExpireUserPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if DB == nil {
-		writeAuthJSONError(w, http.StatusInternalServerError, "database_error", "ارتباط با پایگاه داده برقرار نیست.")
-		return
-	}
-
 	var req struct {
 		UserID   int64  `json:"user_id"`
 		Username string `json:"username"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		writeAuthJSONError(w, http.StatusBadRequest, "bad_request", "داده‌های ارسالی نامعتبر است.")
+		return
+	}
+
+	if DB == nil {
+		writeAuthJSONError(w, http.StatusInternalServerError, "database_error", "ارتباط با پایگاه داده برقرار نیست.")
 		return
 	}
 
@@ -2104,17 +2110,20 @@ func BulkUserActionHandler(w http.ResponseWriter, r *http.Request) {
 		writeAuthJSONError(w, http.StatusForbidden, "forbidden", "تنها مدیر ارشد سامانه مجاز به انجام عملیات گروهی می‌باشد.")
 		return
 	}
-	if DB == nil {
-		writeAuthJSONError(w, http.StatusInternalServerError, "database_error", "ارتباط با پایگاه داده برقرار نیست.")
-		return
-	}
 
 	var req struct {
 		Action  string  `json:"action"`
 		UserIDs []int64 `json:"user_ids"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		writeAuthJSONError(w, http.StatusBadRequest, "bad_request", "داده‌های ارسالی نامعتبر است.")
+		return
+	}
+
+	if DB == nil {
+		writeAuthJSONError(w, http.StatusInternalServerError, "database_error", "ارتباط با پایگاه داده برقرار نیست.")
 		return
 	}
 
@@ -2442,7 +2451,9 @@ func TerminateSessionHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Token string `json:"token"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Token == "" {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || req.Token == "" {
 		http.Error(w, "شناسه نشست نامعتبر است.", http.StatusBadRequest)
 		return
 	}
@@ -2702,7 +2713,9 @@ func DeleteReportHandler(w http.ResponseWriter, r *http.Request) {
 		PendingID int64   `json:"pending_id"`
 		Reason    string  `json:"reason"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "داده‌های درخواست نامعتبر است", http.StatusBadRequest)
 		return
 	}
@@ -2919,7 +2932,9 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 		RedactFileIDs []int64 `json:"redact_file_ids"`
 		Reason        string  `json:"reason"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ReportID <= 0 {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || req.ReportID <= 0 {
 		http.Error(w, "داده‌های درخواست نامعتبر است", http.StatusBadRequest)
 		return
 	}
@@ -3395,7 +3410,9 @@ func ForwardReportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req ForwardReportRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "درخواست نامعتبر است.", http.StatusBadRequest)
 		return
 	}
@@ -3783,7 +3800,9 @@ func MarkNotificationReadHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ID int64 `json:"id"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ID <= 0 {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || req.ID <= 0 {
 		http.Error(w, "شناسه اعلان نامعتبر است", http.StatusBadRequest)
 		return
 	}
@@ -4209,7 +4228,9 @@ func SubmitRegionalResponseHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req SubmitRegionalResponseRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "درخواست نامعتبر است.", http.StatusBadRequest)
 		return
 	}
@@ -4314,7 +4335,9 @@ func RemoveForwardingHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req RemoveForwardingRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "درخواست نامعتبر است.", http.StatusBadRequest)
 		return
 	}

@@ -14,6 +14,7 @@ FROM alpine:3.20
 RUN apk add --no-cache \
     python3 \
     py3-pip \
+    py3-lxml \
     ca-certificates \
     tzdata \
     postgresql16-client

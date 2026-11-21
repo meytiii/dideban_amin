@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"flag"
 	"fmt"
 	"log"
 	"math/big"
@@ -17,6 +18,11 @@ import (
 var DB *sql.DB
 
 func InitDB(connStr string) {
+	if strings.Contains(strings.ToLower(connStr), "sslmode=disable") {
+		if os.Getenv("HERASAT_DEV_MODE") != "1" && os.Getenv("HERASAT_DB_ALLOW_INSECURE_LOCAL") != "true" && flag.Lookup("test.v") == nil {
+			log.Fatal("FATAL: PostgreSQL sslmode=disable is forbidden in production. Use sslmode=require or set HERASAT_DB_ALLOW_INSECURE_LOCAL=true for local network setups.")
+		}
+	}
 	var err error
 	DB, err = sql.Open("postgres", connStr)
 	if err != nil {
@@ -513,6 +519,12 @@ const legacyMigrationSQL = `
 	FOR EACH ROW
 	EXECUTE FUNCTION touch_reports_updated_at();
 
+	DROP TRIGGER IF EXISTS trg_admin_users_updated_at ON admin_users;
+	CREATE TRIGGER trg_admin_users_updated_at
+	BEFORE UPDATE ON admin_users
+	FOR EACH ROW
+	EXECUTE FUNCTION touch_reports_updated_at();
+
 	DO $$
 	BEGIN
 		IF EXISTS (
@@ -635,9 +647,27 @@ func VerifyWORMTriggers(db *sql.DB) error {
 
 func VerifyAppRolePrivileges(db *sql.DB) error {
 	var currentUser string
-	if err := db.QueryRow("SELECT current_user").Scan(&currentUser); err != nil {
-		return fmt.Errorf("failed to query current database user: %w", err)
+	var isSuperuser bool
+	if err := db.QueryRow("SELECT current_user, usesuper FROM pg_user WHERE usename = current_user").Scan(&currentUser, &isSuperuser); err != nil {
+		if err2 := db.QueryRow("SELECT current_user").Scan(&currentUser); err2 != nil {
+			return fmt.Errorf("failed to query current database user: %w", err)
+		}
 	}
+
+	if isDev := os.Getenv("HERASAT_DEV_MODE") == "1" || flag.Lookup("test.v") != nil; !isDev {
+		if isSuperuser {
+			return fmt.Errorf("security violation: application connected to database as superuser %q; least privilege role required in production", currentUser)
+		}
+		var hasPrivilege bool
+		err := db.QueryRow(`
+			SELECT has_table_privilege(current_user, 'audit_logs', 'TRUNCATE') OR
+			       has_table_privilege(current_user, 'audit_logs', 'DELETE')
+		`).Scan(&hasPrivilege)
+		if err == nil && hasPrivilege {
+			return fmt.Errorf("security violation: database user %q possesses prohibited TRUNCATE or DELETE privileges on audit_logs", currentUser)
+		}
+	}
+
 	if currentUser == "herasat_app" {
 		var hasPrivilege bool
 		err := db.QueryRow(`

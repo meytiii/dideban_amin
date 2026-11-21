@@ -142,15 +142,22 @@ func InitCrypto(key string) {
 	hmacEnv := strings.TrimSpace(os.Getenv("HERASAT_HMAC_KEY"))
 	if hmacEnv != "" {
 		parsedHMAC, err := parseKeyBytes(hmacEnv)
-		if err == nil {
-			if subtle.ConstantTimeCompare(parsedHMAC, aesKey) == 1 {
-				if os.Getenv("HERASAT_DEV_MODE") != "1" {
-					log.Fatal("FATAL: HERASAT_HMAC_KEY must be distinct from HERASAT_AES_KEY")
-				}
-			} else {
-				hmacBase = parsedHMAC
+		if err != nil {
+			log.Fatalf("FATAL: invalid HERASAT_HMAC_KEY: %v", err)
+		}
+		if isKnownPlaceholderKey(hmacEnv) {
+			if os.Getenv("HERASAT_DEV_MODE") != "1" && flag.Lookup("test.v") == nil {
+				log.Fatal("FATAL: HERASAT_HMAC_KEY is using an insecure placeholder key")
 			}
 		}
+		if subtle.ConstantTimeCompare(parsedHMAC, aesKey) == 1 {
+			if os.Getenv("HERASAT_DEV_MODE") != "1" && flag.Lookup("test.v") == nil {
+				log.Fatal("FATAL: HERASAT_HMAC_KEY must be distinct from HERASAT_AES_KEY")
+			}
+		}
+		hmacBase = parsedHMAC
+	} else if os.Getenv("HERASAT_DEV_MODE") != "1" && flag.Lookup("test.v") == nil {
+		log.Fatal("FATAL: HERASAT_HMAC_KEY must be set in production and distinct from HERASAT_AES_KEY")
 	}
 
 	hmacKey = deriveKey(hmacBase, "HERASAT_CAPTCHA_HMAC_V2")
