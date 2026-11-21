@@ -426,11 +426,14 @@ func VerifyMFAHandler(w http.ResponseWriter, r *http.Request) {
 		Expires:  sessionExpiry,
 		HttpOnly: true,
 		Secure:   isCookieSecure(),
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteStrictMode,
 	})
 
 	csrfBytes := make([]byte, 32)
-	rand.Read(csrfBytes)
+	if _, err := rand.Read(csrfBytes); err != nil {
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
 	csrfToken := base64.RawURLEncoding.EncodeToString(csrfBytes)
 
 	http.SetCookie(w, &http.Cookie{
@@ -464,6 +467,16 @@ func VerifyMFAHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+type pending2FAEntry struct {
+	secret    string
+	expiresAt time.Time
+}
+
+var (
+	pending2FAMu sync.RWMutex
+	pending2FA   = make(map[string]pending2FAEntry)
+)
+
 func Setup2FAHandler(w http.ResponseWriter, r *http.Request) {
 	admin, ok := adminFromContext(r)
 	if !ok {
@@ -476,6 +489,13 @@ func Setup2FAHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "خطا در تولید کلید امنیتی", http.StatusInternalServerError)
 		return
 	}
+
+	pending2FAMu.Lock()
+	pending2FA[admin.Username] = pending2FAEntry{
+		secret:    secret,
+		expiresAt: time.Now().Add(10 * time.Minute),
+	}
+	pending2FAMu.Unlock()
 
 	otpAuthURL := fmt.Sprintf("otpauth://totp/Herasat-HMD:%s?secret=%s&issuer=Herasat", admin.Username, secret)
 
@@ -508,6 +528,13 @@ func Enable2FAHandler(w http.ResponseWriter, r *http.Request) {
 	req.Secret = strings.TrimSpace(req.Secret)
 	req.TOTPCode = strings.TrimSpace(req.TOTPCode)
 
+	pending2FAMu.RLock()
+	pEntry, hasPending := pending2FA[admin.Username]
+	pending2FAMu.RUnlock()
+	if hasPending && time.Now().Before(pEntry.expiresAt) {
+		req.Secret = pEntry.secret
+	}
+
 	if req.Password == "" || req.Secret == "" || req.TOTPCode == "" {
 		http.Error(w, "کلمه عبور جاری، کلید امنیتی و کد تأیید الزامی است.", http.StatusBadRequest)
 		return
@@ -520,6 +547,11 @@ func Enable2FAHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	clientIP := getIP(r)
+	if locked, _ := Lockouts.IsLocked(admin.Username, clientIP); locked {
+		http.Error(w, "حساب کاربری موقتاً مسدود شده است.", http.StatusTooManyRequests)
+		return
+	}
+
 	var userID int64
 	var storedHash string
 	var totpAlreadyEnabled bool
@@ -563,7 +595,41 @@ func Enable2FAHandler(w http.ResponseWriter, r *http.Request) {
 
 	if admin.Requires2FASetup {
 		admin.Requires2FASetup = false
-		Sessions.Set(admin.Token, admin)
+	}
+
+	pending2FAMu.Lock()
+	delete(pending2FA, admin.Username)
+	pending2FAMu.Unlock()
+
+	oldToken := admin.Token
+	newToken := generateSessionToken()
+	Sessions.Delete(oldToken)
+	admin.Token = newToken
+	Sessions.Set(newToken, admin)
+
+	sessionExpiry := time.Now().Add(15 * time.Minute)
+	http.SetCookie(w, &http.Cookie{
+		Name:     "herasat_admin_session",
+		Value:    newToken,
+		Path:     "/",
+		Expires:  sessionExpiry,
+		HttpOnly: true,
+		Secure:   isCookieSecure(),
+		SameSite: http.SameSiteStrictMode,
+	})
+
+	csrfBytes := make([]byte, 32)
+	if _, err := rand.Read(csrfBytes); err == nil {
+		csrfToken := base64.RawURLEncoding.EncodeToString(csrfBytes)
+		http.SetCookie(w, &http.Cookie{
+			Name:     "herasat_csrf",
+			Value:    csrfToken,
+			Path:     "/",
+			Expires:  sessionExpiry,
+			HttpOnly: false,
+			Secure:   isCookieSecure(),
+			SameSite: http.SameSiteStrictMode,
+		})
 	}
 
 	logAudit(admin.Username, admin.Title, "ENABLE_2FA", nil, clientIP)
@@ -592,6 +658,11 @@ func Disable2FAHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	clientIP := getIP(r)
+	if locked, _ := Lockouts.IsLocked(admin.Username, clientIP); locked {
+		http.Error(w, "حساب کاربری موقتاً مسدود شده است.", http.StatusTooManyRequests)
+		return
+	}
+
 	var userID int64
 	var storedHash, encSecret string
 	var totpEnabled, isSuperuser, totpEnforced bool

@@ -2,6 +2,7 @@ package main
 
 import (
 	"compress/gzip"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -25,6 +26,39 @@ func RequireJSONMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		}
 		next.ServeHTTP(w, r)
 	}
+}
+
+func RequireHTTPSMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		requireHTTPS := os.Getenv("HERASAT_REQUIRE_HTTPS") == "true" || (os.Getenv("HERASAT_DEV_MODE") != "1" && os.Getenv("HERASAT_INSECURE_HTTP") != "true")
+		if !requireHTTPS {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if r.TLS != nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		clientIP := net.ParseIP(getIP(r))
+		if clientIP != nil && ipInCIDRs(clientIP, GetTrustedProxies()) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			host := r.Host
+			if h, _, err := net.SplitHostPort(host); err == nil {
+				host = h
+			}
+			target := "https://" + host + r.URL.RequestURI()
+			http.Redirect(w, r, target, http.StatusPermanentRedirect)
+			return
+		}
+		http.Error(w, "HTTPS Required", http.StatusUpgradeRequired)
+	})
 }
 
 func NoStoreMiddleware(next http.HandlerFunc) http.HandlerFunc {

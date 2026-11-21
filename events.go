@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -217,6 +218,9 @@ func AdminEventsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 
 		case <-heartbeatTicker.C:
+			if _, exists := Sessions.Get(admin.Token); !exists {
+				return
+			}
 			_ = rc.SetWriteDeadline(time.Time{})
 			_, err := w.Write([]byte("event: heartbeat\ndata: {}\n\n"))
 			if err != nil {
@@ -234,6 +238,9 @@ func AdminEventsHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			flusher.Flush()
+			if strings.Contains(string(msg), "session_revoked") {
+				return
+			}
 		}
 	}
 }

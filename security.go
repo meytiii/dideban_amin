@@ -946,6 +946,17 @@ func (alm *AccountLockoutManager) IsLocked(username string, ip ...string) (bool,
 	}
 
 	alm.mu.Lock()
+	var inMemTotal int
+	for k, v := range alm.accounts {
+		if (k == username || strings.HasPrefix(k, username+"@")) && now.Sub(v.cachedAt) <= 15*time.Minute {
+			inMemTotal += v.consecutiveFailures
+		}
+	}
+	if inMemTotal >= 15 {
+		alm.mu.Unlock()
+		return true, 15 * time.Minute
+	}
+
 	cached, exists := alm.accounts[key]
 	if exists && now.Sub(cached.cachedAt) < 1*time.Second {
 		if now.Before(cached.lockedUntil) {
@@ -962,6 +973,16 @@ func (alm *AccountLockoutManager) IsLocked(username string, ip ...string) (bool,
 	alm.mu.Unlock()
 
 	if db := alm.getDB(); db != nil {
+		var totalFailures int
+		_ = db.QueryRow(`
+			SELECT COALESCE(SUM(consecutive_failures), 0)
+			FROM admin_login_attempts
+			WHERE username = $1 AND updated_at > NOW() - INTERVAL '15 minutes'
+		`, username).Scan(&totalFailures)
+		if totalFailures >= 15 {
+			return true, 15 * time.Minute
+		}
+
 		var failures int
 		var lockedUntil sql.NullTime
 		var err error

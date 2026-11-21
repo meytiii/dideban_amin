@@ -24,7 +24,9 @@ func init() {
 
 func generateSessionToken() string {
 	b := make([]byte, 32)
-	rand.Read(b)
+	if _, err := rand.Read(b); err != nil {
+		panic("crypto/rand failure")
+	}
 	return base64.URLEncoding.EncodeToString(b)
 }
 
@@ -222,7 +224,10 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	})
 
 	csrfBytes := make([]byte, 32)
-	rand.Read(csrfBytes)
+	if _, err := rand.Read(csrfBytes); err != nil {
+		writeAuthJSONError(w, http.StatusInternalServerError, "crypto_failure", "خطای امنیتی سرور")
+		return
+	}
 	csrfToken := base64.RawURLEncoding.EncodeToString(csrfBytes)
 
 	http.SetCookie(w, &http.Cookie{
@@ -365,7 +370,8 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if origin != "" && !isOriginAllowed(origin, r) {
 		clientIP := getIP(r)
-		logAudit("UNKNOWN", "SECURITY_ALERT", "LOGOUT_INVALID_ORIGIN:"+origin, nil, clientIP)
+		cleanOrigin := truncateRunes(strings.ReplaceAll(strings.ReplaceAll(origin, "\r", ""), "\n", ""), 128)
+		logAudit("UNKNOWN", "SECURITY_ALERT", "LOGOUT_INVALID_ORIGIN:"+cleanOrigin, nil, clientIP)
 		writeAuthJSONError(w, http.StatusForbidden, "origin_invalid", "درخواست ارسالی از مبدأ شبکه غیرمجاز رد گردید.")
 		return
 	}

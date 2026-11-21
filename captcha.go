@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -9,6 +10,11 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"math"
 	"math/big"
 	"net/http"
 	"os"
@@ -77,6 +83,9 @@ func (s *UsedCaptchaStore) getDB() *sql.DB {
 func (s *UsedCaptchaStore) RecordFailure(signature string, expiresAt int64) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if len(s.attempts) > 10000 {
+		s.attempts = make(map[string]int)
+	}
 	s.attempts[signature]++
 	if s.attempts[signature] >= 2 {
 		delete(s.attempts, signature)
@@ -153,6 +162,7 @@ func (s *UsedCaptchaStore) StartReaper(interval time.Duration) {
 			for sig, exp := range s.tokens {
 				if now.Unix() > exp {
 					delete(s.tokens, sig)
+					delete(s.attempts, sig)
 				}
 			}
 			s.mu.Unlock()
@@ -236,92 +246,147 @@ func cryptoRandInt(min, max int) int {
 	return int(nBig.Int64()) + min
 }
 
-func generateNoiseElements() string {
-	var noise strings.Builder
-	colors := []string{"#38bdf8", "#818cf8", "#f43f5e", "#10b981", "#fbbf24", "#64748b"}
-
-	for i := 0; i < 28; i++ {
-		cx := cryptoRandInt(5, 175)
-		cy := cryptoRandInt(5, 55)
-		r := cryptoRandInt(1, 2)
-		color := colors[cryptoRandInt(0, len(colors)-1)]
-		noise.WriteString(fmt.Sprintf(`<circle cx="%d" cy="%d" r="%d" fill="%s" opacity="0.30"/>`, cx, cy, r, color))
-	}
-
-	for i := 0; i < 3; i++ {
-		x1 := cryptoRandInt(5, 30)
-		y1 := cryptoRandInt(10, 50)
-		cx := cryptoRandInt(50, 130)
-		cy := cryptoRandInt(5, 55)
-		x2 := cryptoRandInt(150, 175)
-		y2 := cryptoRandInt(10, 50)
-		color := colors[cryptoRandInt(0, len(colors)-1)]
-		noise.WriteString(fmt.Sprintf(`<path d="M%d,%d Q%d,%d %d,%d" stroke="%s" stroke-width="1.2" fill="none" opacity="0.35"/>`,
-			x1, y1, cx, cy, x2, y2, color))
-	}
-
-	return noise.String()
-}
-
-var glyphPaths = map[rune]string{
-	'0': "M 3,3 C 3,1 9,1 9,3 L 9,13 C 9,15 3,15 3,13 Z",
-	'1': "M 4,4 L 7,2 L 7,15 M 4,15 L 10,15",
-	'2': "M 3,5 C 3,2 9,2 9,5 C 9,9 3,11 3,15 L 10,15",
-	'3': "M 3,3 L 9,3 L 6,7 C 9,7 9,14 5,14 C 3,14 3,12 3,12",
-	'4': "M 8,15 L 8,2 L 2,10 L 10,10",
-	'5': "M 9,2 L 3,2 L 3,7 C 5,6 9,6 9,10 C 9,14 3,14 3,12",
-	'6': "M 8,2 C 4,3 3,7 3,10 C 3,14 9,14 9,10 C 9,7 3,8 3,10",
-	'7': "M 2,2 L 9,2 L 5,15",
-	'8': "M 6,2 C 9,2 9,7 6,7 C 3,7 3,2 6,2 M 6,7 C 9,7 9,14 6,14 C 3,14 3,7 6,7",
-	'9': "M 4,14 C 8,13 9,9 9,6 C 9,2 3,2 3,6 C 3,9 9,8 9,6",
-	'+': "M 2,8 L 10,8 M 6,4 L 6,12",
-	'-': "M 2,8 L 10,8",
-	'=': "M 2,6 L 10,6 M 2,10 L 10,10",
-	'?': "M 3,4 C 3,1 9,1 9,5 C 9,8 6,8 6,11 M 6,14.5 L 6,15",
-}
-
-func renderObfuscatedChars(expr string) string {
-	var sb strings.Builder
-	charColors := []string{"#38bdf8", "#60a5fa", "#93c5fd", "#e0f2fe", "#7dd3fc"}
-
-	step := 16
-	spaceWidth := 8
-	totalWidth := 0
-	for _, ch := range expr {
-		if ch == ' ' {
-			totalWidth += spaceWidth
-		} else {
-			totalWidth += step
-		}
-	}
-
-	currentX := (180 - totalWidth) / 2
-
-	for _, ch := range expr {
-		if ch == ' ' {
-			currentX += spaceWidth
-			continue
-		}
-
-		pathData, exists := glyphPaths[ch]
-		if !exists {
-			currentX += step
-			continue
-		}
-
-		rot := cryptoRandInt(-6, 6)
-		yJitter := cryptoRandInt(18, 21)
-		color := charColors[cryptoRandInt(0, len(charColors)-1)]
-
-		sb.WriteString(fmt.Sprintf(
-			`<g transform="translate(%d,%d) rotate(%d 6 8) scale(1.38)"><path d="%s" stroke="%s" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`,
-			currentX, yJitter, rot, pathData, color,
-		))
-
-		currentX += step
-	}
-
-	return sb.String()
+var bitmapGlyphs = map[rune][]string{
+	'0': {
+		" 1111 ",
+		"11  11",
+		"11  11",
+		"11  11",
+		"11  11",
+		"11  11",
+		"11  11",
+		" 1111 ",
+	},
+	'1': {
+		"  11  ",
+		" 111  ",
+		"  11  ",
+		"  11  ",
+		"  11  ",
+		"  11  ",
+		"  11  ",
+		"111111",
+	},
+	'2': {
+		" 1111 ",
+		"11  11",
+		"    11",
+		"   11 ",
+		"  11  ",
+		" 11   ",
+		"11    ",
+		"111111",
+	},
+	'3': {
+		"11111 ",
+		"    11",
+		"    11",
+		" 1111 ",
+		"    11",
+		"    11",
+		"    11",
+		"11111 ",
+	},
+	'4': {
+		"11  11",
+		"11  11",
+		"11  11",
+		"111111",
+		"    11",
+		"    11",
+		"    11",
+		"    11",
+	},
+	'5': {
+		"111111",
+		"11    ",
+		"11    ",
+		"11111 ",
+		"    11",
+		"    11",
+		"11  11",
+		" 1111 ",
+	},
+	'6': {
+		" 1111 ",
+		"11    ",
+		"11    ",
+		"11111 ",
+		"11  11",
+		"11  11",
+		"11  11",
+		" 1111 ",
+	},
+	'7': {
+		"111111",
+		"    11",
+		"   11 ",
+		"  11  ",
+		"  11  ",
+		" 11   ",
+		" 11   ",
+		" 11   ",
+	},
+	'8': {
+		" 1111 ",
+		"11  11",
+		"11  11",
+		" 1111 ",
+		"11  11",
+		"11  11",
+		"11  11",
+		" 1111 ",
+	},
+	'9': {
+		" 1111 ",
+		"11  11",
+		"11  11",
+		" 11111",
+		"    11",
+		"    11",
+		"    11",
+		" 1111 ",
+	},
+	'+': {
+		"      ",
+		"  11  ",
+		"  11  ",
+		"111111",
+		"  11  ",
+		"  11  ",
+		"      ",
+		"      ",
+	},
+	'-': {
+		"      ",
+		"      ",
+		"      ",
+		"111111",
+		"      ",
+		"      ",
+		"      ",
+		"      ",
+	},
+	'=': {
+		"      ",
+		"      ",
+		"111111",
+		"      ",
+		"111111",
+		"      ",
+		"      ",
+		"      ",
+	},
+	'?': {
+		" 1111 ",
+		"11  11",
+		"    11",
+		"   11 ",
+		"  11  ",
+		"      ",
+		"  11  ",
+		"  11  ",
+	},
 }
 
 func GenerateMathCaptchaSVG() (string, string) {
@@ -343,26 +408,104 @@ func GenerateMathCaptchaSVG() (string, string) {
 	}
 
 	token := GenerateCaptchaToken(answer, 2*time.Minute)
-	noise := generateNoiseElements()
-	renderedChars := renderObfuscatedChars(text)
-	seed := cryptoRandInt(1, 999)
 
-	svg := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="180" height="60" viewBox="0 0 180 60">
-  <defs>
-    <filter id="distortionFilter" x="-10%%" y="-10%%" width="120%%" height="120%%">
-      <feTurbulence type="turbulence" baseFrequency="0.03 0.03" numOctaves="2" seed="%d" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-  </defs>
-  <rect width="100%%" height="100%%" fill="#0b1329" rx="8" stroke="#1e293b" stroke-width="1.5"/>
-  <g filter="url(#distortionFilter)">
-    %s
-    %s
-  </g>
-</svg>`, seed, noise, renderedChars)
+	const width = 180
+	const height = 60
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
 
-	base64URI := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg))
+	bgColor := color.RGBA{11, 19, 41, 255}
+	draw.Draw(img, img.Bounds(), &image.Uniform{bgColor}, image.Point{}, draw.Src)
+
+	for i := 0; i < 40; i++ {
+		x := cryptoRandInt(0, width-1)
+		y := cryptoRandInt(0, height-1)
+		r := uint8(cryptoRandInt(40, 180))
+		g := uint8(cryptoRandInt(40, 180))
+		b := uint8(cryptoRandInt(80, 240))
+		img.Set(x, y, color.RGBA{r, g, b, 120})
+	}
+
+	for i := 0; i < 3; i++ {
+		freq := float64(cryptoRandInt(15, 30))
+		amp := float64(cryptoRandInt(4, 12))
+		phase := float64(cryptoRandInt(0, 314)) / 100.0
+		baseY := float64(cryptoRandInt(15, 45))
+		lineColor := color.RGBA{
+			R: uint8(cryptoRandInt(60, 200)),
+			G: uint8(cryptoRandInt(60, 200)),
+			B: uint8(cryptoRandInt(120, 255)),
+			A: 150,
+		}
+		for x := 0; x < width; x++ {
+			y := int(baseY + amp*math.Sin(float64(x)/freq+phase))
+			if y >= 0 && y < height {
+				img.Set(x, y, lineColor)
+				if y+1 < height {
+					img.Set(x, y+1, lineColor)
+				}
+			}
+		}
+	}
+
+	palette := []color.RGBA{
+		{56, 189, 248, 255},
+		{96, 165, 250, 255},
+		{147, 197, 253, 255},
+		{224, 242, 254, 255},
+		{125, 211, 252, 255},
+	}
+
+	startX := 24
+	scale := 2
+	for _, ch := range text {
+		if ch == ' ' {
+			startX += 10
+			continue
+		}
+		glyph, exists := bitmapGlyphs[ch]
+		if !exists {
+			startX += 14
+			continue
+		}
+		yOffset := cryptoRandInt(16, 22)
+		col := palette[cryptoRandInt(0, len(palette)-1)]
+		for rowIdx, rowStr := range glyph {
+			for colIdx, bit := range rowStr {
+				if bit == '1' {
+					for dx := 0; dx < scale; dx++ {
+						for dy := 0; dy < scale; dy++ {
+							px := startX + colIdx*scale + dx
+							py := yOffset + rowIdx*scale + dy
+							if px < width && py < height {
+								img.Set(px, py, col)
+							}
+						}
+					}
+				}
+			}
+		}
+		startX += len(glyph[0])*scale + cryptoRandInt(4, 8)
+	}
+
+	warped := image.NewRGBA(image.Rect(0, 0, width, height))
+	draw.Draw(warped, warped.Bounds(), &image.Uniform{bgColor}, image.Point{}, draw.Src)
+	waveFreq := float64(cryptoRandInt(8, 14))
+	waveAmp := float64(cryptoRandInt(1, 3))
+	for y := 0; y < height; y++ {
+		shift := int(waveAmp * math.Sin(float64(y)/waveFreq))
+		for x := 0; x < width; x++ {
+			srcX := x + shift
+			if srcX >= 0 && srcX < width {
+				warped.Set(x, y, img.At(srcX, y))
+			} else {
+				warped.Set(x, y, bgColor)
+			}
+		}
+	}
+
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, warped)
+	base64URI := "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 	return token, base64URI
 }
 
