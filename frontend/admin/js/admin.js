@@ -1095,7 +1095,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const isDashboardActive = dashboardSection && dashboardSection.style.display !== 'none' && !dashboardSection.classList.contains('d-none');
         if (isDashboardActive || currentAdmin !== null) {
             try {
-                fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+                const csrfTok = getCsrfToken();
+                fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', headers: csrfTok ? { 'X-CSRF-Token': csrfTok } : {} }).catch(() => {});
             } catch (_) {}
             sessionStorage.removeItem('herasat_csrf');
             sessionStorage.removeItem('2fa_prompt_shown');
@@ -1520,7 +1521,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     runWhenIdle(fetchNotifications);
                 } else {
                     try {
-                        fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+                        const csrfTok = getCsrfToken();
+                        fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', headers: csrfTok ? { 'X-CSRF-Token': csrfTok } : {} }).catch(() => {});
                     } catch (_) {}
                     sessionStorage.removeItem('herasat_csrf');
                     currentAdmin = null;
@@ -1899,7 +1901,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         runWhenIdle(fetchNotifications);
                     } else {
                         try {
-                            fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+                            const csrfTok = getCsrfToken();
+                            fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', headers: csrfTok ? { 'X-CSRF-Token': csrfTok } : {} }).catch(() => {});
                         } catch (_) {}
                         sessionStorage.removeItem('herasat_csrf');
                         currentAdmin = null;
@@ -7951,7 +7954,8 @@ document.addEventListener('DOMContentLoaded', () => {
         stopBackgroundPolling();
 
         try {
-            fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+            const csrfTok = getCsrfToken();
+            fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', headers: csrfTok ? { 'X-CSRF-Token': csrfTok } : {} }).catch(() => {});
         } catch (_) {}
 
         sessionStorage.removeItem('herasat_csrf');

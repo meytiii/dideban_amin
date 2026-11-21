@@ -238,7 +238,7 @@ func AdminEventsHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			flusher.Flush()
-			if strings.Contains(string(msg), "session_revoked") {
+			if strings.Contains(string(msg), "event: session_revoked") && !strings.Contains(string(msg), "revoked_token_hash") {
 				return
 			}
 		}

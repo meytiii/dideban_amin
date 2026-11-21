@@ -528,12 +528,20 @@ func Enable2FAHandler(w http.ResponseWriter, r *http.Request) {
 	req.Secret = strings.TrimSpace(req.Secret)
 	req.TOTPCode = strings.TrimSpace(req.TOTPCode)
 
-	pending2FAMu.RLock()
-	pEntry, hasPending := pending2FA[admin.Username]
-	pending2FAMu.RUnlock()
-	if hasPending && time.Now().Before(pEntry.expiresAt) {
-		req.Secret = pEntry.secret
+	pending2FAMu.Lock()
+	now := time.Now()
+	for u, entry := range pending2FA {
+		if now.After(entry.expiresAt) {
+			delete(pending2FA, u)
+		}
 	}
+	pEntry, hasPending := pending2FA[admin.Username]
+	pending2FAMu.Unlock()
+	if !hasPending || now.After(pEntry.expiresAt) {
+		http.Error(w, "نشست راه‌اندازی احراز هویت دومرحله‌ای منقضی شده یا نامعتبر است. لطفاً مجدداً اقدام فرمایید.", http.StatusBadRequest)
+		return
+	}
+	req.Secret = pEntry.secret
 
 	if req.Password == "" || req.Secret == "" || req.TOTPCode == "" {
 		http.Error(w, "کلمه عبور جاری، کلید امنیتی و کد تأیید الزامی است.", http.StatusBadRequest)
@@ -577,6 +585,11 @@ func Enable2FAHandler(w http.ResponseWriter, r *http.Request) {
 
 	valid, err := VerifyTOTPCode(admin.Username, req.Secret, req.TOTPCode)
 	if !valid || err != nil {
+		failures, justLocked := Lockouts.RecordFailure(admin.Username, clientIP)
+		ProgressiveDelay(failures)
+		if justLocked {
+			logAudit(admin.Username, admin.Title, "ACCOUNT_LOCKED", nil, clientIP)
+		}
 		http.Error(w, "کد امنیتی تأیید نشد. لطفاً مجدداً امتحان کنید.", http.StatusBadRequest)
 		return
 	}
@@ -621,6 +634,7 @@ func Enable2FAHandler(w http.ResponseWriter, r *http.Request) {
 	csrfBytes := make([]byte, 32)
 	if _, err := rand.Read(csrfBytes); err == nil {
 		csrfToken := base64.RawURLEncoding.EncodeToString(csrfBytes)
+		w.Header().Set("X-CSRF-Token", csrfToken)
 		http.SetCookie(w, &http.Cookie{
 			Name:     "herasat_csrf",
 			Value:    csrfToken,
@@ -697,6 +711,11 @@ func Disable2FAHandler(w http.ResponseWriter, r *http.Request) {
 
 	valid, err := VerifyTOTPCode(admin.Username, plainSecret, req.TOTPCode)
 	if !valid || err != nil {
+		failures, justLocked := Lockouts.RecordFailure(admin.Username, clientIP)
+		ProgressiveDelay(failures)
+		if justLocked {
+			logAudit(admin.Username, admin.Title, "ACCOUNT_LOCKED", nil, clientIP)
+		}
 		http.Error(w, "کد امنیتی اشتباه است.", http.StatusBadRequest)
 		return
 	}

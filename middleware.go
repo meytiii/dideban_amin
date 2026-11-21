@@ -43,8 +43,12 @@ func RequireHTTPSMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		clientIP := net.ParseIP(getIP(r))
-		if clientIP != nil && ipInCIDRs(clientIP, GetTrustedProxies()) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		peerHost := r.RemoteAddr
+		if h, _, err := net.SplitHostPort(peerHost); err == nil {
+			peerHost = h
+		}
+		peerIP := net.ParseIP(peerHost)
+		if peerIP != nil && ipInCIDRs(peerIP, GetTrustedProxies()) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 			next.ServeHTTP(w, r)
 			return
 		}

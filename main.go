@@ -289,9 +289,9 @@ func main() {
 		log.Fatalf("%v", err)
 	}
 
-	aesMasterKey := os.Getenv("HERASAT_AES_KEY")
-	if len(aesMasterKey) != 32 {
-		log.Fatalf("FATAL SECURITY ERROR: Environment variable HERASAT_AES_KEY must be set and exactly 32 bytes long.")
+	aesMasterKey := strings.TrimSpace(os.Getenv("HERASAT_AES_KEY"))
+	if _, err := parseKeyBytes(aesMasterKey); err != nil {
+		log.Fatalf("FATAL SECURITY ERROR: Environment variable HERASAT_AES_KEY must be set and 32 bytes (or 64-character hex).")
 	}
 	if isKnownPlaceholderKey(aesMasterKey) {
 		if os.Getenv("HERASAT_DEV_MODE") == "1" {
