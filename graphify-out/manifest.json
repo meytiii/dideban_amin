@@ -1,32 +1,32 @@
 {
   "admin_auth.go": {
-    "mtime": 1795252892.881821,
-    "seen": 1795253831.3943663,
+    "mtime": 1795254067.671191,
+    "seen": 1795255277.0297196,
     "ast_hash": "1eec8369a38176aa162ffb79c84d7475",
     "semantic_hash": ""
   },
   "admin_handlers.go": {
-    "mtime": 1795253730.3501182,
-    "seen": 1795253831.3943682,
-    "ast_hash": "081b7701271f566358edaf5533430d93",
+    "mtime": 1795255108.2767751,
+    "seen": 1795255277.0297215,
+    "ast_hash": "250281538b19a6e4f6363bbf74a3c215",
     "semantic_hash": ""
   },
   "captcha.go": {
-    "mtime": 1795252807.6994846,
-    "seen": 1795253831.3943717,
-    "ast_hash": "f567d75f96b05efefd1090fc3e16e778",
+    "mtime": 1795255009.7692616,
+    "seen": 1795255277.0297256,
+    "ast_hash": "0344f06925cdd85ef076f26d810ecf7f",
     "semantic_hash": ""
   },
   "crypto.go": {
-    "mtime": 1795252598.1415422,
-    "seen": 1795253831.3944397,
-    "ast_hash": "a94da97548712c94bbb051b26553697a",
+    "mtime": 1795254889.1411247,
+    "seen": 1795255277.0297916,
+    "ast_hash": "ae488372d747e332bac57262e062ddbe",
     "semantic_hash": ""
   },
   "db.go": {
-    "mtime": 1795252574.3366187,
-    "seen": 1795253831.3945029,
-    "ast_hash": "13a1eac791526667b32274cab94d093a",
+    "mtime": 1795254987.3013935,
+    "seen": 1795255277.0298529,
+    "ast_hash": "202b7455acd6017cd0f06bdf586cd4cf",
     "semantic_hash": ""
   },
   "go.mod": {
@@ -36,14 +36,14 @@
     "semantic_hash": ""
   },
   "main.go": {
-    "mtime": 1795253589.252204,
-    "seen": 1795253831.3950188,
-    "ast_hash": "9a0a8fb2d852a09668b6ad54e1f14f4e",
+    "mtime": 1795254765.1992216,
+    "seen": 1795255277.0303032,
+    "ast_hash": "cb1586fce62da2bb69cb15413cd9b1b9",
     "semantic_hash": ""
   },
   "public_handlers.go": {
-    "mtime": 1795253353.1346493,
-    "seen": 1795253831.3951478,
+    "mtime": 1795254069.4459417,
+    "seen": 1795255277.0304878,
     "ast_hash": "b794a8d2814ee24b08b1814a16808ffe",
     "semantic_hash": ""
   },
@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "middleware.go": {
-    "mtime": 1795252611.0529416,
-    "seen": 1795253831.3950226,
-    "ast_hash": "014cdc631fcb21d7684605c5f115315d",
+    "mtime": 1795254765.13618,
+    "seen": 1795255277.0303068,
+    "ast_hash": "d7f080c6756b2d4b0c51e550df9103b1",
     "semantic_hash": ""
   },
   "migration_v2.go": {
@@ -828,26 +828,26 @@
     "semantic_hash": ""
   },
   "events.go": {
-    "mtime": 1795252963.3720744,
-    "seen": 1795253831.3945038,
-    "ast_hash": "15aba8c66729706d7ee85b2b56f728ce",
+    "mtime": 1795254765.2542074,
+    "seen": 1795255277.0298555,
+    "ast_hash": "db5d080ff1ce0539249735939664848e",
     "semantic_hash": ""
   },
   "metadata.go": {
-    "mtime": 1795253160.0354023,
-    "seen": 1795253831.39502,
+    "mtime": 1795254069.1588697,
+    "seen": 1795255277.0303047,
     "ast_hash": "a74cb6ef7f68b857c282546e14091f17",
     "semantic_hash": ""
   },
   "mfa.go": {
-    "mtime": 1795252963.414896,
-    "seen": 1795253831.3950212,
-    "ast_hash": "6e5341142f4dd03794823865722869f3",
+    "mtime": 1795254800.4062536,
+    "seen": 1795255277.0303059,
+    "ast_hash": "e600cab62d43e47d0b6d26bb01f9e35f",
     "semantic_hash": ""
   },
   "syslog.go": {
-    "mtime": 1795252610.9905038,
-    "seen": 1795253831.3952754,
+    "mtime": 1795254069.675089,
+    "seen": 1795255277.0306711,
     "ast_hash": "557080b406bf200e76356fde66a37a0b",
     "semantic_hash": ""
   },
@@ -876,9 +876,9 @@
     "semantic_hash": ""
   },
   "docker-compose.yml": {
-    "mtime": 1795253544.4243102,
-    "seen": 1795253831.4124644,
-    "ast_hash": "9e092779f3235ff20bc2acb13cd0425f",
+    "mtime": 1795254922.9189067,
+    "seen": 1795255277.0479162,
+    "ast_hash": "0fdb3998813b912cef6ca97e9e89172b",
     "semantic_hash": ""
   },
   "frontend/admin/svg/bell.svg": {
@@ -1044,8 +1044,8 @@
     "semantic_hash": ""
   },
   "backup.go": {
-    "mtime": 1795253269.4087014,
-    "seen": 1795253831.3943708,
+    "mtime": 1795254068.2800322,
+    "seen": 1795255277.0297244,
     "ast_hash": "ca8da152a4051efac9edb5b6bf52735a",
     "semantic_hash": ""
   },
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "frontend/admin/js/admin.js": {
-    "mtime": 1794287881.7325842,
-    "seen": 1795252375.4631574,
-    "ast_hash": "4bf161f447733c548d13f5cc898b6852",
+    "mtime": 1795254784.262022,
+    "seen": 1795255277.0298567,
+    "ast_hash": "fadfce36902c6847f766f42fa3bb1fb2",
     "semantic_hash": ""
   },
   "frontend/admin/js/confirm.js": {
@@ -1278,8 +1278,8 @@
     "semantic_hash": ""
   },
   "audit.go": {
-    "mtime": 1795253194.3014698,
-    "seen": 1795253831.3943694,
+    "mtime": 1795254068.1752346,
+    "seen": 1795255277.029723,
     "ast_hash": "4fbde120325f0dd34ad8a5fe14049cf2",
     "semantic_hash": ""
   },
@@ -1344,8 +1344,8 @@
     "semantic_hash": ""
   },
   "tests/crypto_test.go": {
-    "mtime": 1795253788.3606665,
-    "seen": 1795253831.395825,
+    "mtime": 1795254069.7382858,
+    "seen": 1795255277.0312815,
     "ast_hash": "27c699c45ac3a1b39b2e18cc42e1c450",
     "semantic_hash": ""
   },
@@ -1434,8 +1434,8 @@
     "semantic_hash": ""
   },
   "tests/phase1_test.go": {
-    "mtime": 1795253788.437882,
-    "seen": 1795253831.3967297,
+    "mtime": 1795254069.8086655,
+    "seen": 1795255277.032184,
     "ast_hash": "6bf06cb0a930997c9487d906ae21325a",
     "semantic_hash": ""
   },
@@ -1488,9 +1488,9 @@
     "semantic_hash": ""
   },
   "tests/security_hardening_test.go": {
-    "mtime": 1793783466.830225,
-    "seen": 1793784157.2908165,
-    "ast_hash": "04b9280ea81a0a9b93a5e32569e6c3f5",
+    "mtime": 1795255215.3807604,
+    "seen": 1795255277.0326672,
+    "ast_hash": "f808fbe910c32c5fa266d82ba2195631",
     "semantic_hash": ""
   },
   "tests/security_init_order_test.go": {
@@ -2370,9 +2370,21 @@
     "semantic_hash": ""
   },
   "scripts/requirements.txt": {
-    "mtime": 1795253544.3689015,
-    "seen": 1795253831.4128993,
-    "ast_hash": "830a81d761cefd1c618a17c463d50f8a",
+    "mtime": 1795254997.817959,
+    "seen": 1795255277.048348,
+    "ast_hash": "9d599d5adfbcbb17cb5b7e76b2c38371",
+    "semantic_hash": ""
+  },
+  "docker/init/03_least_privilege_roles.sh": {
+    "mtime": 1795254896.6802282,
+    "seen": 1795255277.0298543,
+    "ast_hash": "bdbe7a22caf4aee56354ffc8810f6939",
+    "semantic_hash": ""
+  },
+  "tests/remediation_followup_test.go": {
+    "mtime": 1795255140.068194,
+    "seen": 1795255277.032484,
+    "ast_hash": "ed4779869387949bafe5c9665141b528",
     "semantic_hash": ""
   }
 }

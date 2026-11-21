@@ -27,12 +27,8 @@ func TestCaptchaReplayPrevention(t *testing.T) {
 		t.Fatalf("Expected incorrect answer to fail")
 	}
 
-	if !VerifyCaptcha(token2, "99") {
-		t.Fatalf("Expected correct answer to succeed after a failed attempt on same token")
-	}
-
 	if VerifyCaptcha(token2, "99") {
-		t.Fatalf("SECURITY VIOLATION: Replay attack succeeded on token2!")
+		t.Fatalf("Expected token to be burned after first wrong answer")
 	}
 }
 
