@@ -185,6 +185,18 @@ func ScanPDFForActiveContent(data []byte) error {
 		}
 		header := data[headerStart:streamPos]
 
+		for _, disallowed := range [][]byte{
+			[]byte("/ASCIIHexDecode"),
+			[]byte("/ASCII85Decode"),
+			[]byte("/LZWDecode"),
+			[]byte("/RunLengthDecode"),
+			[]byte("/JBIG2Decode"),
+		} {
+			if bytes.Contains(header, disallowed) && !bytes.Contains(header, []byte("/Subtype /Image")) && !bytes.Contains(header, []byte("/Subtype/Image")) {
+				return fmt.Errorf("استریم PDF حاوی فیلتر غیرمجاز است: %s", string(disallowed))
+			}
+		}
+
 		if bytes.Contains(header, []byte("/FlateDecode")) || bytes.Contains(header, []byte("/Fl")) {
 			compressed := data[streamStart:streamEnd]
 			zr, err := zlib.NewReader(bytes.NewReader(compressed))
@@ -409,6 +421,12 @@ func SanitizeOOXML(data []byte) ([]byte, error) {
 	minimalCore := []byte(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/coreProperties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title></dc:title><dc:creator>Anonymous</dc:creator><cp:lastModifiedBy>Anonymous</cp:lastModifiedBy></cp:coreProperties>`)
 	minimalApp := []byte(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Office</Application></Properties>`)
 
+	var totalUncompressed int64
+	const maxTotalUncompressed = 50 << 20
+	if len(zr.File) > 1000 {
+		return nil, errors.New("فایل آفیس حاوی تعداد ورودی بیش از حد مجاز است")
+	}
+
 	for _, f := range zr.File {
 		clean := strings.ToLower(filepath.ToSlash(filepath.Clean(f.Name)))
 		if clean == "docprops/custom.xml" ||
@@ -446,11 +464,21 @@ func SanitizeOOXML(data []byte) ([]byte, error) {
 			return nil, err
 		}
 
-		content, err := io.ReadAll(rc)
+		remaining := maxTotalUncompressed - totalUncompressed
+		if remaining <= 0 {
+			_ = rc.Close()
+			return nil, errors.New("حجم داده‌های غیرفشرده بیش از سقف مجاز است")
+		}
+
+		content, err := io.ReadAll(io.LimitReader(rc, remaining+1))
 		_ = rc.Close()
 		if err != nil {
 			return nil, err
 		}
+		if int64(len(content)) > remaining {
+			return nil, errors.New("حجم داده‌های غیرفشرده بیش از سقف مجاز است")
+		}
+		totalUncompressed += int64(len(content))
 
 		if clean == "word/document.xml" {
 			content = rsidAttrRe.ReplaceAll(content, nil)

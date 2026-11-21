@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -166,7 +167,17 @@ func generateTrackingCode() string {
 	return string(bytesArr)
 }
 
-var uploadLimiter = make(chan struct{}, 10)
+var uploadLimiter chan struct{}
+
+func init() {
+	limit := 10
+	if val := strings.TrimSpace(os.Getenv("HERASAT_MAX_CONCURRENT_UPLOADS")); val != "" {
+		if n, err := strconv.Atoi(val); err == nil && n >= 1 && n <= 100 {
+			limit = n
+		}
+	}
+	uploadLimiter = make(chan struct{}, limit)
+}
 
 func SubmitReportHandler(w http.ResponseWriter, r *http.Request) {
 	select {
@@ -445,6 +456,21 @@ func SubmitReportHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
+			if ext == ".txt" {
+				if !utf8.Valid(rawBytes) {
+					cleanupDiskFiles()
+					http.Error(w, "فایل متنی ارسالی معتبر نیست.", http.StatusBadRequest)
+					return
+				}
+				for _, b := range rawBytes {
+					if b < 0x20 && b != '\r' && b != '\n' && b != '\t' {
+						cleanupDiskFiles()
+						http.Error(w, "فایل متنی ارسالی حاوی کاراکترهای کنترلی غیرمجاز است.", http.StatusBadRequest)
+						return
+					}
+				}
+			}
+
 			if mimeType == "application/pdf" || ext == ".pdf" {
 				if pdfErr := ScanPDFForActiveContent(rawBytes); pdfErr != nil {
 					logAudit("anonymous_user", "PUBLIC_REPORTER", "REJECTED_ACTIVE_PDF_PAYLOAD", nil, "anonymous")
@@ -509,9 +535,19 @@ func SubmitReportHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			encPath, _ := EncryptBoundField("evidence_files", "file_path", fileID, savePath)
+			encPath, err := EncryptBoundField("evidence_files", "file_path", fileID, savePath)
+			if err != nil {
+				cleanupDiskFiles()
+				http.Error(w, "Failed to encrypt file metadata", http.StatusInternalServerError)
+				return
+			}
 			cleanFileName := filepath.Base(stripNul(header.Filename))
-			encFileName, _ := EncryptBoundField("evidence_files", "file_name", fileID, cleanFileName)
+			encFileName, err := EncryptBoundField("evidence_files", "file_name", fileID, cleanFileName)
+			if err != nil {
+				cleanupDiskFiles()
+				http.Error(w, "Failed to encrypt file metadata", http.StatusInternalServerError)
+				return
+			}
 
 			_, err = tx.Exec(`
 				INSERT INTO evidence_files (id, report_id, file_path, file_hash, mime_type, file_name, file_size)

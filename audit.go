@@ -294,13 +294,14 @@ func VerifyAuditLogsHandler(w http.ResponseWriter, r *http.Request) {
 
 	valid, count, err := VerifyAuditChain(DB)
 	if err != nil {
+		log.Printf("ERROR: audit chain verification failed: %v", err)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status":         "error",
 			"valid":          false,
 			"verified_count": count,
-			"error":          err.Error(),
+			"error":          "audit_chain_verification_failed",
 			"message":        "خطا در اعتبارسنجی زنجیره لاگ‌های امنیتی",
 		})
 		return

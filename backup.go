@@ -204,7 +204,7 @@ func PerformBackup(db *sql.DB, customTarget ...string) (string, error) {
 		}
 	}
 
-	tmpDir, err := os.MkdirTemp("", "herasat_backup_*")
+	tmpDir, err := os.MkdirTemp(backupDir, "herasat_backup_*")
 	if err != nil {
 		_ = logAuditWithDetail("SYSTEM", "BackupEngine", "BACKUP_FAILED", nil, "127.0.0.1", "TMPDIR_ERROR: "+err.Error())
 		return "", err
@@ -515,7 +515,7 @@ func RestoreBackup(backupFilePath string, db *sql.DB) error {
 	_ = os.MkdirAll(absUploadDir, 0700)
 
 	var extractedSQLPath string
-	tmpDir, err := os.MkdirTemp("", "herasat_restore_*")
+	tmpDir, err := os.MkdirTemp(filepath.Dir(backupFilePath), "herasat_restore_*")
 	if err != nil {
 		return err
 	}
@@ -684,7 +684,11 @@ func restoreLegacyV1Backup(f *os.File, db *sql.DB) error {
 			break
 		}
 		if hdr.Name == "database.sql" {
-			if b, err := io.ReadAll(tr); err == nil {
+			b, err := io.ReadAll(io.LimitReader(tr, 50<<20+1))
+			if err == nil {
+				if len(b) > 50<<20 {
+					return errors.New("حجم فایل database.sql در نسخه پشتیبان قدیمی بیش از سقف مجاز است")
+				}
 				sqlContent = string(b)
 			}
 		} else if strings.HasPrefix(hdr.Name, "uploads/") {

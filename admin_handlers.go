@@ -171,7 +171,9 @@ func ToggleReadStatusHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ReportID int64 `json:"report_id"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -961,7 +963,9 @@ func UpdateInternalNotesHandler(w http.ResponseWriter, r *http.Request) {
 		InternalNotes string `json:"internal_notes"`
 		Notes         string `json:"notes"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1019,7 +1023,9 @@ func SetReportPriorityHandler(w http.ResponseWriter, r *http.Request) {
 		ReportID int64  `json:"report_id"`
 		Priority string `json:"priority"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1228,6 +1234,8 @@ func DownloadAttachmentHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		w.Header().Set("Content-Type", mimeType)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", downloadName, url.PathEscape(downloadName)))
 		w.Header().Set("Content-Length", strconv.Itoa(len(decryptedBytes)))
 		w.WriteHeader(http.StatusOK)
@@ -1394,7 +1402,9 @@ func RespondToReportHandler(w http.ResponseWriter, r *http.Request) {
 		ReportID int64  `json:"report_id"`
 		Response string `json:"response"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1530,7 +1540,9 @@ func CreateUserHandler(w http.ResponseWriter, r *http.Request) {
 		Role               string `json:"role"`
 		MustChangePassword bool   `json:"must_change_password"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1606,7 +1618,9 @@ func ToggleUserActiveHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		UserID int64 `json:"user_id"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID <= 0 {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || req.UserID <= 0 {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1657,7 +1671,9 @@ func UpdateUserHandler(w http.ResponseWriter, r *http.Request) {
 		Role      string `json:"role"`
 		IsActive  bool   `json:"is_active"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID <= 0 {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || req.UserID <= 0 {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1734,7 +1750,9 @@ func DeleteUserHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		UserID int64 `json:"user_id"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID <= 0 {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || req.UserID <= 0 {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1798,7 +1816,9 @@ func ResetUserPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		NewPassword        string `json:"new_password"`
 		MustChangePassword bool   `json:"must_change_password"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID <= 0 {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || req.UserID <= 0 {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1869,7 +1889,9 @@ func LiftUserLockoutHandler(w http.ResponseWriter, r *http.Request) {
 		UserID   int64  `json:"user_id"`
 		Username string `json:"username"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1903,7 +1925,9 @@ func DisableUser2FAHandler(w http.ResponseWriter, r *http.Request) {
 		UserID   int64  `json:"user_id"`
 		Username string `json:"username"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
@@ -1946,17 +1970,17 @@ func ExtendUserPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if DB == nil {
-		writeAuthJSONError(w, http.StatusInternalServerError, "database_error", "ارتباط با پایگاه داده برقرار نیست.")
-		return
-	}
-
 	var req struct {
 		UserID   int64  `json:"user_id"`
 		Username string `json:"username"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeAuthJSONError(w, http.StatusBadRequest, "bad_request", "داده‌های ارسالی نامعتبر است.")
+		return
+	}
+
+	if DB == nil {
+		writeAuthJSONError(w, http.StatusInternalServerError, "database_error", "ارتباط با پایگاه داده برقرار نیست.")
 		return
 	}
 
@@ -2322,7 +2346,7 @@ func GetSystemStatusHandler(w http.ResponseWriter, r *http.Request) {
 
 	dbStatus := "متصل و فعال (Healthy)"
 	if err := DB.Ping(); err != nil {
-		dbStatus = "خطا در اتصال: " + err.Error()
+		dbStatus = "خطا در اتصال به پایگاه داده"
 	}
 
 	var dbNow time.Time
@@ -2510,7 +2534,9 @@ func ChangeMyPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		CurrentPassword string `json:"current_password"`
 		NewPassword     string `json:"new_password"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
