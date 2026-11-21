@@ -139,6 +139,14 @@ func InitNetworkSecurity() error {
 			return fmt.Errorf("invalid HERASAT_TRUSTED_PROXIES: %w", err)
 		}
 		SetTrustedProxies(nets)
+		for _, ipNet := range nets {
+			if ipNet != nil {
+				ones, bits := ipNet.Mask.Size()
+				if bits == 32 && ones < 24 {
+					log.Printf("WARNING: HERASAT_TRUSTED_PROXIES CIDR %s has prefix /%d which is broader than /24.", ipNet.String(), ones)
+				}
+			}
+		}
 	} else {
 		SetTrustedProxies(nil)
 	}

@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS admin_users (
     totp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     totp_enforced BOOLEAN NOT NULL DEFAULT FALSE,
     last_login_at TIMESTAMPTZ DEFAULT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS admin_password_history (

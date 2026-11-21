@@ -181,6 +181,13 @@ const legacyMigrationSQL = `
 
 		IF NOT EXISTS (
 			SELECT 1 FROM information_schema.columns
+			WHERE table_name = 'admin_users' AND column_name = 'updated_at'
+		) THEN
+			ALTER TABLE admin_users ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+		END IF;
+
+		IF NOT EXISTS (
+			SELECT 1 FROM information_schema.columns
 			WHERE table_name = 'admin_users' AND column_name = 'role'
 		) THEN
 			ALTER TABLE admin_users ADD COLUMN role VARCHAR(32) NOT NULL DEFAULT 'edare_kol';
@@ -688,22 +695,22 @@ func bootstrapInitialAdmin(db *sql.DB) {
 		return
 	}
 
+	adminUsername := strings.TrimSpace(os.Getenv("HERASAT_INITIAL_ADMIN_USERNAME"))
+	if adminUsername == "" {
+		adminUsername = "admin_it"
+	}
+	adminFullName := strings.TrimSpace(os.Getenv("HERASAT_INITIAL_ADMIN_FULL_NAME"))
+	if adminFullName == "" {
+		adminFullName = "مدیر ارشد فناوری اطلاعات"
+	}
+
 	rawPassword := strings.TrimSpace(os.Getenv("HERASAT_INITIAL_ADMIN_PASSWORD"))
 	if rawPassword != "" && len(rawPassword) < 12 {
 		log.Fatalf("FATAL: HERASAT_INITIAL_ADMIN_PASSWORD must be at least 12 characters long.")
 	}
 	if rawPassword == "" {
 		rawPassword = generateInitialPassword()
-		if os.Getenv("HERASAT_DEV_MODE") == "1" {
-			log.Printf("==================================================================")
-			log.Printf("INITIAL ADMINISTRATIVE USER PROVISIONED:")
-			log.Printf("Username: admin_it")
-			log.Printf("Password: %s", rawPassword)
-			log.Printf("NOTE: Store this credential securely. Immediate password change is mandatory.")
-			log.Printf("==================================================================")
-		} else {
-			log.Printf("INITIAL ADMINISTRATIVE USER PROVISIONED (Username: admin_it). Temporary credentials configured.")
-		}
+		log.Printf("INITIAL ADMINISTRATIVE USER PROVISIONED (Username: %s). Temporary credentials configured securely.", adminUsername)
 	}
 
 	hashed, err := HashPassword(rawPassword)
@@ -713,9 +720,9 @@ func bootstrapInitialAdmin(db *sql.DB) {
 
 	_, err = db.Exec(`
 		INSERT INTO admin_users (username, password_hash, full_name, role_title, role, is_superuser, is_active, must_change_password, totp_enforced, created_at, updated_at)
-		VALUES ('admin_it', $1, 'مدیر ارشد فناوری اطلاعات', 'پشتیبانی و امنیت فاوا', 'superuser', true, true, true, true, NOW(), NOW())
+		VALUES ($1, $2, $3, 'پشتیبانی و امنیت فاوا', 'superuser', true, true, true, true, NOW(), NOW())
 		ON CONFLICT (username) DO NOTHING
-	`, hashed)
+	`, adminUsername, hashed, adminFullName)
 	if err != nil {
 		log.Fatalf("Failed to provision initial administrator: %v", err)
 	}

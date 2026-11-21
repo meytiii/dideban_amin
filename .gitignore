@@ -57,3 +57,11 @@ assets/*
 scratch/*
 
 vbsec-reports/*
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.hbak
+graphify-out/cache/

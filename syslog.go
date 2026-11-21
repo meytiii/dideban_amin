@@ -49,7 +49,7 @@ func InitSyslogShipper() *SyslogShipper {
 	enabled := strings.ToLower(os.Getenv("HERASAT_SYSLOG_ENABLED")) == "true"
 	network := strings.ToLower(os.Getenv("HERASAT_SYSLOG_NETWORK"))
 	if network == "" {
-		network = "udp"
+		network = "tcp+tls"
 	}
 	addr := os.Getenv("HERASAT_SYSLOG_ADDR")
 	if addr == "" {

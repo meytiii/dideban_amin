@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"log"
@@ -101,9 +102,24 @@ func registerKeyRingEntry(kid string, rawKey []byte) keyRingEntry {
 	return entry
 }
 
+func parseKeyBytes(raw string) ([]byte, error) {
+	raw = strings.TrimSpace(raw)
+	if len(raw) == 64 {
+		decoded, err := hex.DecodeString(raw)
+		if err == nil && len(decoded) == 32 {
+			return decoded, nil
+		}
+	}
+	if len(raw) == 32 {
+		return []byte(raw), nil
+	}
+	return nil, errors.New("key must be exactly 32 bytes or 64 hex characters")
+}
+
 func InitCrypto(key string) {
-	if len(key) != 32 {
-		panic("AES key must be exactly 32 bytes for AES-256")
+	keyBytes, err := parseKeyBytes(key)
+	if err != nil {
+		panic(err)
 	}
 
 	keyRingMu.Lock()
@@ -115,24 +131,37 @@ func InitCrypto(key string) {
 	}
 
 	keyRing = make(map[string]keyRingEntry)
-	entry := registerKeyRingEntry(activeKeyID, []byte(key))
+	entry := registerKeyRingEntry(activeKeyID, keyBytes)
 
 	aesKey = entry.aesKey
 	keyFields = entry.keyFields
 	keyFilePath = entry.keyFilePath
 	keyFileBlob = entry.keyFileBlob
 
-	hmacKey = deriveKey(aesKey, "HERASAT_CAPTCHA_HMAC_V2")
+	hmacBase := aesKey
+	hmacEnv := strings.TrimSpace(os.Getenv("HERASAT_HMAC_KEY"))
+	if hmacEnv != "" {
+		parsedHMAC, err := parseKeyBytes(hmacEnv)
+		if err == nil {
+			if subtle.ConstantTimeCompare(parsedHMAC, aesKey) == 1 {
+				if os.Getenv("HERASAT_DEV_MODE") != "1" {
+					log.Fatal("FATAL: HERASAT_HMAC_KEY must be distinct from HERASAT_AES_KEY")
+				}
+			} else {
+				hmacBase = parsedHMAC
+			}
+		}
+	}
+
+	hmacKey = deriveKey(hmacBase, "HERASAT_CAPTCHA_HMAC_V2")
 	keyCaptcha = deriveKey(aesKey, "HERASAT_CAPTCHA_ENC_V2")
 
-	hLegacy := sha256.Sum256(append(aesKey, []byte("HERASAT_CAPTCHA_HMAC_V1")...))
+	hLegacy := sha256.Sum256(append(hmacBase, []byte("HERASAT_CAPTCHA_HMAC_V1")...))
 	legacyHmacKey = hLegacy[:]
-	keyAudit = deriveKey(aesKey, "HERASAT_AUDIT_LOG_CHAIN_HMAC_V1")
+	keyAudit = deriveKey(hmacBase, "HERASAT_AUDIT_LOG_CHAIN_HMAC_V1")
 	keyBackup = deriveKey(aesKey, "HERASAT_BACKUP_ENCRYPTION_V1")
-	keyTracking = deriveKey(aesKey, "HERASAT_TRACKING_CODE_HMAC_V1")
-	keyMFAPending = deriveKey(aesKey, "HERASAT_MFA_PENDING_HMAC_V1")
-	keyMFAPending = deriveKey(aesKey, "HERASAT_MFA_PENDING_HMAC_V1")
-	keyMFAPending = deriveKey(aesKey, "HERASAT_MFA_PENDING_HMAC_V1")
+	keyTracking = deriveKey(hmacBase, "HERASAT_TRACKING_CODE_HMAC_V1")
+	keyMFAPending = deriveKey(hmacBase, "HERASAT_MFA_PENDING_HMAC_V1")
 
 	prevEnv := strings.TrimSpace(os.Getenv("HERASAT_AES_KEY_PREVIOUS"))
 	if prevEnv != "" {
@@ -177,11 +206,11 @@ func GetAuditHMACKey() []byte {
 	if len(aesKey) > 0 {
 		return deriveKey(aesKey, "HERASAT_AUDIT_LOG_CHAIN_HMAC_V1")
 	}
-	if os.Getenv("HERASAT_DEV_MODE") == "1" {
+	if flag.Lookup("test.v") != nil {
 		h := sha256.Sum256([]byte("TEST_DEFAULT_AUDIT_HMAC_KEY_32B!"))
 		return h[:]
 	}
-	log.Fatal("FATAL: audit HMAC key uninitialized and HERASAT_DEV_MODE!=1")
+	log.Fatal("FATAL: audit HMAC key uninitialized")
 	return nil
 }
 
@@ -192,11 +221,11 @@ func GetBackupKey() []byte {
 	if len(aesKey) > 0 {
 		return deriveKey(aesKey, "HERASAT_BACKUP_ENCRYPTION_V1")
 	}
-	if os.Getenv("HERASAT_DEV_MODE") == "1" {
+	if flag.Lookup("test.v") != nil {
 		h := sha256.Sum256([]byte("TEST_DEFAULT_BACKUP_KEY_32BYTES!"))
 		return h[:]
 	}
-	log.Fatal("FATAL: backup key uninitialized and HERASAT_DEV_MODE!=1")
+	log.Fatal("FATAL: backup key uninitialized")
 	return nil
 }
 
@@ -207,11 +236,11 @@ func GetTrackingCodeHMACKey() []byte {
 	if len(aesKey) > 0 {
 		return deriveKey(aesKey, "HERASAT_TRACKING_CODE_HMAC_V1")
 	}
-	if os.Getenv("HERASAT_DEV_MODE") == "1" {
+	if flag.Lookup("test.v") != nil {
 		h := sha256.Sum256([]byte("TEST_DEFAULT_TRACKING_HMAC_KEY!"))
 		return h[:]
 	}
-	log.Fatal("FATAL: tracking HMAC key uninitialized and HERASAT_DEV_MODE!=1")
+	log.Fatal("FATAL: tracking HMAC key uninitialized")
 	return nil
 }
 
