@@ -2916,6 +2916,99 @@ func executeDeleteReportIDs(w http.ResponseWriter, r *http.Request, admin AdminS
 	})
 }
 
+type redactionFlags struct {
+	Name        bool
+	Phone       bool
+	Description bool
+	FileIDs     []int64
+}
+
+func redactionMode(twoPerson bool, action string) (string, error) {
+	if !twoPerson {
+		return "direct", nil
+	}
+	switch strings.ToLower(strings.TrimSpace(action)) {
+	case "", "request":
+		return "request", nil
+	case "approve":
+		return "approve", nil
+	case "reject":
+		return "reject", nil
+	}
+	return "", errors.New("unknown redaction action")
+}
+
+func validatePendingRedaction(status, requestedBy, approver string, requestedAt, now time.Time) error {
+	if status != "pending" {
+		return errors.New("redaction request is not pending")
+	}
+	if requestedBy == approver {
+		return errors.New("redaction must be approved by a different superuser")
+	}
+	if now.Sub(requestedAt) > 24*time.Hour {
+		return errors.New("redaction request has expired")
+	}
+	return nil
+}
+
+func executeRedaction(tx *sql.Tx, actorUsername, actorTitle string, reportID int64, flags redactionFlags, reason, clientIP string) error {
+	marker := fmt.Sprintf("[حذف امنیتی توسط %s در %s]", actorUsername, time.Now().Format("2006-01-02 15:04:05"))
+	encMarker, err := EncryptAES(marker)
+	if err != nil {
+		return err
+	}
+
+	var redactedFields []string
+
+	if flags.Name {
+		if _, err := tx.Exec("UPDATE reports SET reporter_name = $1, updated_at = NOW() WHERE id = $2", encMarker, reportID); err != nil {
+			return err
+		}
+		redactedFields = append(redactedFields, "reporter_name")
+	}
+
+	if flags.Phone {
+		if _, err := tx.Exec("UPDATE reports SET reporter_phone = $1, updated_at = NOW() WHERE id = $2", encMarker, reportID); err != nil {
+			return err
+		}
+		redactedFields = append(redactedFields, "reporter_phone")
+	}
+
+	if flags.Description {
+		if _, err := tx.Exec("UPDATE reports SET description = $1, updated_at = NOW() WHERE id = $2", encMarker, reportID); err != nil {
+			return err
+		}
+		redactedFields = append(redactedFields, "description")
+	}
+
+	absUploadDir, _ := filepath.Abs("./secure_uploads")
+	for _, fID := range flags.FileIDs {
+		if fID <= 0 {
+			continue
+		}
+		var encPath string
+		err := tx.QueryRow("SELECT file_path FROM evidence_files WHERE id = $1 AND report_id = $2", fID, reportID).Scan(&encPath)
+		if err == nil {
+			realPath, err := DecryptBoundField("evidence_files", "file_path", fID, encPath)
+			if err != nil {
+				realPath, err = DecryptAES(encPath)
+			}
+			if err == nil {
+				cleanPath := filepath.Clean(realPath)
+				absFilePath, err := filepath.Abs(cleanPath)
+				if err == nil && isWithinDirectory(absUploadDir, absFilePath) {
+					_ = os.Remove(absFilePath)
+				}
+			}
+			_, _ = tx.Exec("UPDATE evidence_files SET file_name = $1, file_hash = '', file_path = '' WHERE id = $2 AND report_id = $3", encMarker, fID, reportID)
+			redactedFields = append(redactedFields, fmt.Sprintf("file_%d", fID))
+		}
+	}
+
+	detail := fmt.Sprintf("FIELDS:%s|REASON:%s", strings.Join(redactedFields, ","), reason)
+	return logAuditTxWithDetail(tx, actorUsername, actorTitle, "REPORT_REDACTION", &reportID, clientIP, detail)
+}
+
 func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
@@ -2930,6 +3023,8 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
+		Action        string  `json:"action"`
+		PendingID     int64   `json:"pending_id"`
 		ReportID      int64   `json:"report_id"`
 		RedactName    bool    `json:"redact_name"`
 		RedactPhone   bool    `json:"redact_phone"`
@@ -2939,7 +3034,90 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil || req.ReportID <= 0 {
+	if err := dec.Decode(&req); err != nil {
+		http.Error(w, "داده‌های درخواست نامعتبر است", http.StatusBadRequest)
+		return
+	}
+
+	twoPerson := strings.EqualFold(strings.TrimSpace(os.Getenv("HERASAT_TWO_PERSON_DELETION")), "true")
+	mode, modeErr := redactionMode(twoPerson, req.Action)
+	if modeErr != nil {
+		http.Error(w, "عملیات درخواستی نامعتبر است.", http.StatusBadRequest)
+		return
+	}
+
+	clientIP := getIP(r)
+
+	if mode == "reject" {
+		if req.PendingID <= 0 {
+			http.Error(w, "شناسه درخواست نامعتبر است", http.StatusBadRequest)
+			return
+		}
+		res, err := DB.Exec("UPDATE pending_redactions SET status = 'rejected', approved_by = $1, approved_at = NOW() WHERE id = $2 AND status = 'pending'", admin.Username, req.PendingID)
+		if err != nil {
+			http.Error(w, "خطای پایگاه داده", http.StatusInternalServerError)
+			return
+		}
+		if rowsAff, _ := res.RowsAffected(); rowsAff == 0 {
+			http.Error(w, "درخواست پاک‌سازی در انتظار تأیید یافت نشد", http.StatusBadRequest)
+			return
+		}
+		_ = logAuditWithDetail(admin.Username, admin.Title, "REJECT_REPORT_REDACTION", nil, clientIP, fmt.Sprintf("PENDING_ID:%d", req.PendingID))
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"status": "success", "message": "درخواست پاک‌سازی پرونده رد گردید."}`))
+		return
+	}
+
+	if mode == "approve" {
+		if req.PendingID <= 0 {
+			http.Error(w, "شناسه درخواست نامعتبر است", http.StatusBadRequest)
+			return
+		}
+		var pendingID, reportID int64
+		var requestedBy, status, reason string
+		var requestedAt time.Time
+		var flags redactionFlags
+		err := DB.QueryRow(`
+			SELECT id, report_id, requested_by, status, requested_at, reason,
+			       redact_name, redact_phone, redact_description, redact_file_ids
+			FROM pending_redactions WHERE id = $1`, req.PendingID).Scan(
+			&pendingID, &reportID, &requestedBy, &status, &requestedAt, &reason,
+			&flags.Name, &flags.Phone, &flags.Description, pq.Array(&flags.FileIDs))
+		if err != nil {
+			http.Error(w, "درخواست پاک‌سازی معتبر در انتظار بررسی یافت نشد", http.StatusBadRequest)
+			return
+		}
+		if err := validatePendingRedaction(status, requestedBy, admin.Username, requestedAt, time.Now()); err != nil {
+			http.Error(w, "تأیید درخواست پاک‌سازی مجاز نیست: "+err.Error(), http.StatusForbidden)
+			return
+		}
+
+		tx, err := DB.BeginTx(r.Context(), nil)
+		if err != nil {
+			http.Error(w, "خطای پایگاه داده", http.StatusInternalServerError)
+			return
+		}
+		defer tx.Rollback()
+
+		if err := executeRedaction(tx, admin.Username, admin.Title, reportID, flags, reason, clientIP); err != nil {
+			http.Error(w, "سیستم ثبت لاگ با خطا مواجه شد", http.StatusServiceUnavailable)
+			return
+		}
+		if _, err := tx.Exec("UPDATE pending_redactions SET status = 'approved', approved_by = $1, approved_at = NOW() WHERE id = $2", admin.Username, pendingID); err != nil {
+			http.Error(w, "خطای پایگاه داده", http.StatusInternalServerError)
+			return
+		}
+		if err := tx.Commit(); err != nil {
+			http.Error(w, "خطا در ثبت نهایی تغییرات", http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"status": "success", "message": "پاک‌سازی پرونده با تأیید مدیر ارشد دوم اجرا شد."}`))
+		return
+	}
+
+	if req.ReportID <= 0 {
 		http.Error(w, "داده‌های درخواست نامعتبر است", http.StatusBadRequest)
 		return
 	}
@@ -2951,10 +3129,31 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	marker := fmt.Sprintf("[حذف امنیتی توسط %s در %s]", admin.Username, time.Now().Format("2006-01-02 15:04:05"))
-	encMarker, err := EncryptAES(marker)
-	if err != nil {
-		http.Error(w, "خطا در رمزنگاری شناسه جایگزین", http.StatusInternalServerError)
+	flags := redactionFlags{
+		Name:        req.RedactName,
+		Phone:       req.RedactPhone,
+		Description: req.RedactDesc,
+		FileIDs:     req.RedactFileIDs,
+	}
+
+	if mode == "request" {
+		var pendID int64
+		err := DB.QueryRow(`
+			INSERT INTO pending_redactions (report_id, requested_by, reason, redact_name, redact_phone, redact_description, redact_file_ids, status)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending') RETURNING id`,
+			req.ReportID, admin.Username, req.Reason, flags.Name, flags.Phone, flags.Description, pq.Array(flags.FileIDs)).Scan(&pendID)
+		if err != nil {
+			http.Error(w, "خطا در ثبت درخواست پاک‌سازی", http.StatusInternalServerError)
+			return
+		}
+		_ = logAuditWithDetail(admin.Username, admin.Title, "REQUEST_REPORT_REDACTION", &req.ReportID, clientIP, fmt.Sprintf("PENDING_ID:%d|REASON:%s", pendID, req.Reason))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":     "pending_approval",
+			"message":    "درخواست پاک‌سازی ثبت گردید و جهت اجرا نیازمند تأیید مدیر ارشد دوم می‌باشد.",
+			"pending_id": pendID,
+		})
 		return
 	}
 
@@ -2965,61 +3164,7 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	var redactedFields []string
-
-	if req.RedactName {
-		_, err := tx.Exec("UPDATE reports SET reporter_name = $1, updated_at = NOW() WHERE id = $2", encMarker, req.ReportID)
-		if err != nil {
-			http.Error(w, "خطا در حذف نام گزارش‌دهنده", http.StatusInternalServerError)
-			return
-		}
-		redactedFields = append(redactedFields, "reporter_name")
-	}
-
-	if req.RedactPhone {
-		_, err := tx.Exec("UPDATE reports SET reporter_phone = $1, updated_at = NOW() WHERE id = $2", encMarker, req.ReportID)
-		if err != nil {
-			http.Error(w, "خطا در حذف شماره گزارش‌دهنده", http.StatusInternalServerError)
-			return
-		}
-		redactedFields = append(redactedFields, "reporter_phone")
-	}
-
-	if req.RedactDesc {
-		_, err := tx.Exec("UPDATE reports SET description = $1, updated_at = NOW() WHERE id = $2", encMarker, req.ReportID)
-		if err != nil {
-			http.Error(w, "خطا در حذف شرح گزارش", http.StatusInternalServerError)
-			return
-		}
-		redactedFields = append(redactedFields, "description")
-	}
-
-	absUploadDir, _ := filepath.Abs("./secure_uploads")
-	for _, fID := range req.RedactFileIDs {
-		if fID <= 0 {
-			continue
-		}
-		var encPath string
-		err := tx.QueryRow("SELECT file_path FROM evidence_files WHERE id = $1 AND report_id = $2", fID, req.ReportID).Scan(&encPath)
-		if err == nil {
-			realPath, err := DecryptBoundField("evidence_files", "file_path", fID, encPath)
-			if err != nil {
-				realPath, err = DecryptAES(encPath)
-			}
-			if err == nil {
-				cleanPath := filepath.Clean(realPath)
-				absFilePath, err := filepath.Abs(cleanPath)
-				if err == nil && isWithinDirectory(absUploadDir, absFilePath) {
-					_ = os.Remove(absFilePath)
-				}
-			}
-			_, _ = tx.Exec("UPDATE evidence_files SET file_name = $1, file_hash = '', file_path = '' WHERE id = $2 AND report_id = $3", encMarker, fID, req.ReportID)
-			redactedFields = append(redactedFields, fmt.Sprintf("file_%d", fID))
-		}
-	}
-
-	detail := fmt.Sprintf("FIELDS:%s|REASON:%s", strings.Join(redactedFields, ","), req.Reason)
-	if err := logAuditTxWithDetail(tx, admin.Username, admin.Title, "REPORT_REDACTION", &req.ReportID, getIP(r), detail); err != nil {
+	if err := executeRedaction(tx, admin.Username, admin.Title, req.ReportID, flags, req.Reason, clientIP); err != nil {
 		http.Error(w, "سیستم ثبت لاگ با خطا مواجه شد", http.StatusServiceUnavailable)
 		return
 	}

@@ -211,6 +211,24 @@ CREATE TABLE IF NOT EXISTS pending_deletions (
 
 CREATE INDEX IF NOT EXISTS idx_pending_del_status ON pending_deletions(status);
 
+CREATE TABLE IF NOT EXISTS pending_redactions (
+    id BIGSERIAL PRIMARY KEY,
+    report_id BIGINT NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+    requested_by VARCHAR(64) NOT NULL,
+    reason TEXT NOT NULL,
+    redact_name BOOLEAN NOT NULL DEFAULT FALSE,
+    redact_phone BOOLEAN NOT NULL DEFAULT FALSE,
+    redact_description BOOLEAN NOT NULL DEFAULT FALSE,
+    redact_file_ids BIGINT[] NOT NULL DEFAULT '{}',
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    approved_by VARCHAR(64) DEFAULT NULL,
+    approved_at TIMESTAMPTZ DEFAULT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_pending_redactions_status ON pending_redactions(status);
+CREATE INDEX IF NOT EXISTS idx_pending_redactions_report ON pending_redactions(report_id);
+
 CREATE OR REPLACE FUNCTION touch_reports_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -262,7 +280,8 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 
 INSERT INTO schema_migrations (version, name) VALUES
     (1, 'initial_schema_and_extensions'),
-    (2, 'unique_tracking_hash_index')
+    (2, 'unique_tracking_hash_index'),
+    (3, 'pending_redactions')
 ON CONFLICT (version) DO NOTHING;
 
 

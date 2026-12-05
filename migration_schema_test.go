@@ -21,21 +21,34 @@ func TestRequiredMigrationVersionsAreDeclared(t *testing.T) {
 		}
 		seen[v] = true
 	}
-	if !seen[1] || !seen[2] {
-		t.Fatalf("versions 1 and 2 must stay declared, got %v", versions)
+	for _, required := range []int{1, 2, 3} {
+		if !seen[required] {
+			t.Fatalf("migration version %d must stay declared, got %v", required, versions)
+		}
 	}
 }
 
 func TestMissingMigrationVersions(t *testing.T) {
-	if missing := missingMigrationVersions(map[int]bool{1: true, 2: true}); len(missing) != 0 {
+	allPresent := make(map[int]bool)
+	for _, v := range requiredMigrationVersions() {
+		allPresent[v] = true
+	}
+	if missing := missingMigrationVersions(allPresent); len(missing) != 0 {
 		t.Fatalf("expected no missing versions, got %v", missing)
 	}
-	missing := missingMigrationVersions(map[int]bool{1: true})
+
+	partial := make(map[int]bool)
+	for _, v := range requiredMigrationVersions() {
+		if v != 2 {
+			partial[v] = true
+		}
+	}
+	missing := missingMigrationVersions(partial)
 	if len(missing) != 1 || missing[0] != 2 {
 		t.Fatalf("expected only version 2 missing, got %v", missing)
 	}
-	if all := missingMigrationVersions(map[int]bool{}); len(all) != 2 {
-		t.Fatalf("expected both versions missing, got %v", all)
+	if all := missingMigrationVersions(map[int]bool{}); len(all) != len(requiredMigrationVersions()) {
+		t.Fatalf("expected every version missing, got %v", all)
 	}
 }
 

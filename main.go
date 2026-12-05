@@ -398,6 +398,7 @@ func main() {
 
 	mux.HandleFunc("POST /api/admin/report/delete", SuperuserAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(DeleteReportHandler)))))
 	mux.HandleFunc("POST /api/admin/report/redact", SuperuserAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(RedactReportHandler)))))
+	mux.HandleFunc("GET /api/admin/report/pending-redactions", SuperuserAuthMiddleware(GetPendingRedactionsHandler))
 	mux.HandleFunc("GET /api/admin/users", SuperuserAuthMiddleware(GetUsersHandler))
 	mux.HandleFunc("POST /api/admin/users/create", SuperuserAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(CreateUserHandler)))))
 	mux.HandleFunc("POST /api/admin/users/update", SuperuserAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(UpdateUserHandler)))))

@@ -145,6 +145,28 @@ func schemaMigrations() []schemaMigration {
 				CREATE UNIQUE INDEX IF NOT EXISTS idx_reports_tracking_hash ON reports(tracking_code_hash);
 			`,
 		},
+		{
+			version: 3,
+			name:    "pending_redactions",
+			sql: `
+				CREATE TABLE IF NOT EXISTS pending_redactions (
+					id BIGSERIAL PRIMARY KEY,
+					report_id BIGINT NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+					requested_by VARCHAR(64) NOT NULL,
+					reason TEXT NOT NULL,
+					redact_name BOOLEAN NOT NULL DEFAULT FALSE,
+					redact_phone BOOLEAN NOT NULL DEFAULT FALSE,
+					redact_description BOOLEAN NOT NULL DEFAULT FALSE,
+					redact_file_ids BIGINT[] NOT NULL DEFAULT '{}',
+					requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+					status VARCHAR(32) NOT NULL DEFAULT 'pending',
+					approved_by VARCHAR(64) DEFAULT NULL,
+					approved_at TIMESTAMPTZ DEFAULT NULL
+				);
+				CREATE INDEX IF NOT EXISTS idx_pending_redactions_status ON pending_redactions(status);
+				CREATE INDEX IF NOT EXISTS idx_pending_redactions_report ON pending_redactions(report_id);
+			`,
+		},
 	}
 }
 
