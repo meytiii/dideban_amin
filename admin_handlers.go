@@ -3594,6 +3594,29 @@ type ForwardHistoryItem struct {
 	RespondedAt       string `json:"responded_at,omitempty"`
 }
 
+func buildForwardingHistoryQuery(role, username string, reportID int64) (string, []interface{}) {
+	query := `
+		SELECT rf.id, rf.report_id, rf.forwarded_by,
+		       COALESCE(NULLIF(u_f.full_name, ''), rf.forwarded_by) AS forwarder_name,
+		       COALESCE(u_f.role_title, '') AS forwarder_title,
+		       rf.recipient_username,
+		       COALESCE(NULLIF(u_r.full_name, ''), rf.recipient_username) AS recipient_name,
+		       COALESCE(u_r.role_title, '') AS recipient_title,
+		       rf.forwarded_at, rf.is_viewed, rf.viewed_at,
+		       rf.response_text, rf.responded_at
+		FROM report_forwardings rf
+		LEFT JOIN admin_users u_f ON rf.forwarded_by = u_f.username
+		LEFT JOIN admin_users u_r ON rf.recipient_username = u_r.username
+		WHERE rf.report_id = $1`
+	args := []interface{}{reportID}
+	if role == "navahi_manategh" {
+		query += ` AND rf.recipient_username = $2`
+		args = append(args, username)
+	}
+	query += ` ORDER BY rf.forwarded_at ASC, rf.id ASC`
+	return query, args
+}
+
 func GetForwardingHistoryHandler(w http.ResponseWriter, r *http.Request) {
 	admin, ok := adminFromContext(r)
 	if !ok {
@@ -3613,21 +3636,9 @@ func GetForwardingHistoryHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := DB.Query(`
-		SELECT rf.id, rf.report_id, rf.forwarded_by,
-		       COALESCE(NULLIF(u_f.full_name, ''), rf.forwarded_by) AS forwarder_name,
-		       COALESCE(u_f.role_title, '') AS forwarder_title,
-		       rf.recipient_username,
-		       COALESCE(NULLIF(u_r.full_name, ''), rf.recipient_username) AS recipient_name,
-		       COALESCE(u_r.role_title, '') AS recipient_title,
-		       rf.forwarded_at, rf.is_viewed, rf.viewed_at,
-		       rf.response_text, rf.responded_at
-		FROM report_forwardings rf
-		LEFT JOIN admin_users u_f ON rf.forwarded_by = u_f.username
-		LEFT JOIN admin_users u_r ON rf.recipient_username = u_r.username
-		WHERE rf.report_id = $1
-		ORDER BY rf.forwarded_at ASC, rf.id ASC
-	`, reportID)
+	historyQuery, historyArgs := buildForwardingHistoryQuery(admin.Role, admin.Username, reportID)
+
+	rows, err := DB.Query(historyQuery, historyArgs...)
 	if err != nil {
 		http.Error(w, "Database error", http.StatusInternalServerError)
 		return
@@ -3659,7 +3670,7 @@ func GetForwardingHistoryHandler(w http.ResponseWriter, r *http.Request) {
 				item.ViewedAt = viewedAt.Time.Format(time.RFC3339)
 			}
 			if encResp.Valid && encResp.String != "" {
-				dec, err := DecryptAES(encResp.String)
+				dec, err := DecryptBoundField("report_forwardings", "response_text", item.ID, encResp.String)
 				if err == nil {
 					item.ResponseText = dec
 				} else {
