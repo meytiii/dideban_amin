@@ -179,6 +179,10 @@ func init() {
 	uploadLimiter = make(chan struct{}, limit)
 }
 
+func sanitizeUploadFileName(raw string) string {
+	return truncateRunes(filepath.Base(stripNul(raw)), 200)
+}
+
 func SubmitReportHandler(w http.ResponseWriter, r *http.Request) {
 	rc := http.NewResponseController(w)
 	_ = rc.SetReadDeadline(time.Now().Add(5 * time.Minute))
@@ -541,7 +545,7 @@ func SubmitReportHandler(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "Failed to encrypt file metadata", http.StatusInternalServerError)
 				return
 			}
-			cleanFileName := filepath.Base(stripNul(header.Filename))
+			cleanFileName := sanitizeUploadFileName(header.Filename)
 			encFileName, err := EncryptBoundField("evidence_files", "file_name", fileID, cleanFileName)
 			if err != nil {
 				cleanupDiskFiles()
