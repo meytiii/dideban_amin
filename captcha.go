@@ -364,23 +364,19 @@ var bitmapGlyphs = map[rune][]string{
 	},
 }
 
-func GenerateMathCaptchaSVG() (string, string) {
-	isAddition := cryptoRandInt(0, 1) == 1
-
-	var text string
-	var answer int
-
-	if isAddition {
-		num1 := cryptoRandInt(1, 9)
-		num2 := cryptoRandInt(1, 9)
-		answer = num1 + num2
-		text = fmt.Sprintf("%d + %d = ?", num1, num2)
-	} else {
-		num1 := cryptoRandInt(2, 9)
-		num2 := cryptoRandInt(1, num1-1)
-		answer = num1 - num2
-		text = fmt.Sprintf("%d - %d = ?", num1, num2)
+func newCaptchaChallenge() (string, int) {
+	if cryptoRandInt(0, 1) == 1 {
+		num1 := cryptoRandInt(10, 99)
+		num2 := cryptoRandInt(10, 99)
+		return fmt.Sprintf("%d + %d", num1, num2), num1 + num2
 	}
+	num1 := cryptoRandInt(20, 99)
+	num2 := cryptoRandInt(1, num1-1)
+	return fmt.Sprintf("%d - %d", num1, num2), num1 - num2
+}
+
+func GenerateMathCaptchaSVG() (string, string) {
+	text, answer := newCaptchaChallenge()
 
 	token := GenerateCaptchaToken(answer, 2*time.Minute)
 
