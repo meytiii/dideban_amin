@@ -1,6 +1,6 @@
 # Security Report — Dideban-e Amin
 
-Date: 2026-12-05 · Baseline `36d859b` · Remediation through `cf83ac4`
+Date: 2026-12-05 · Baseline `36d859b` · Remediation through `734bd0d`
 Standards: OWASP ASVS 5.0 L2 (+L3 for auth, crypto, logging), OWASP Top 10:2025.
 
 ---
@@ -11,7 +11,7 @@ Standards: OWASP ASVS 5.0 L2 (+L3 for auth, crypto, logging), OWASP Top 10:2025.
 مستقل انجام شد. در مجموع **۲۸ یافته** شناسایی شد: **۰ بحرانی**، **۳ پرخطر**،
 **۶ متوسط**، **۱۲ کم‌خطر** و **۹ مورد اطلاعاتی**.
 
-از سه یافته پرخطر، دو مورد **اصلاح و با آزمون اثبات شد**:
+هر سه یافته پرخطر **اصلاح و با آزمون اثبات شدند**:
 
 1. **زنجیره لاگ حسابرسی قابل جعل بود.** هر کسی که فقط امکان درج (INSERT) در جدول
    لاگ را داشت می‌توانست رکورد جعلی اضافه کند و سامانه آن را «معتبر» گزارش می‌کرد.
@@ -20,11 +20,10 @@ Standards: OWASP ASVS 5.0 L2 (+L3 for auth, crypto, logging), OWASP Top 10:2025.
    ببیند کدام مناطق دیگر پرونده را در اختیار دارند و پاسخ آن‌ها چیست. اکنون فقط ردیف
    خودش را می‌بیند.
 
-یافته پرخطر باقی‌مانده **نیازمند تصمیم مالک محصول** است: برنامه با کاربر سوپر‌یوزر
-پایگاه‌داده به PostgreSQL وصل می‌شود، در حالی که نقش کم‌دسترسی (`herasat_app`) ساخته
-شده اما استفاده نمی‌شود. همچنین در پیکربندی فعلی، سامانه در حالت عملیاتی بالا نمی‌آید
-و تنها راه اجرا، فعال‌کردن `HERASAT_DEV_MODE=1` است که چند کنترل امنیتی دیگر را نیز
-خاموش می‌کند.
+یافته پرخطر سوم نیز پس از تأیید مالک محصول **اصلاح شد**: برنامه اکنون با نقش
+کم‌دسترسی `herasat_app` (فقط DML، بدون DDL) به پایگاه‌داده وصل می‌شود و مهاجرت‌های
+ساختاری تنها یک‌بار و با نقش `herasat_migrator` اجرا می‌شوند. پیش از این، سامانه با
+کاربر سوپر‌یوزر وصل می‌شد و در حالت عملیاتی اصلاً بالا نمی‌آمد.
 
 شش یافته متوسط: چهار مورد حملات انکار سرویس روی سامانه ثبت گزارش و لاگ حسابرسی
 (اصلاح شد)، یک مورد بازنویسی تابع محافظت WORM توسط خود برنامه (اصلاح شد)، و یک مورد
@@ -46,14 +45,14 @@ govulncheck، gitleaks، trivy، ZAP) و آزمون بازیابی پشتیبا�
 The portal's core controls — Argon2id passwords, AES-256-GCM with row-bound AAD, opaque
 hashed sessions, single-use captcha and MFA tokens, WORM audit table — are genuinely
 implemented, not decorative. The engagement found 28 issues: **0 Critical, 3 High,
-6 Medium, 12 Low, 9 Info**. Sixteen are fixed with a regression test or captured proof.
-Two remain open because they need an owner decision, and the accepted risks are listed
-with compensating controls.
+6 Medium, 12 Low, 9 Info**. Seventeen are fixed with a regression test or captured
+proof. One remains open because it needs an owner decision, and the accepted risks are
+listed with compensating controls.
 
-Not fixed, and stated plainly: the application may run with database superuser rights
-(SEC-017), a single superuser can redact a case without a second approver (SEC-018), and
-a distributed attacker can lock an account for 15 minutes (SEC-019). Nothing in this
-report claims the product is "fully secure" or "100 % compliant".
+Not fixed, and stated plainly: a single superuser can redact a case without a second
+approver (SEC-018, decision pending), and a distributed attacker can lock an account for
+15 minutes (SEC-019, accepted). Nothing in this report claims the product is "fully
+secure" or "100 % compliant".
 
 ## 2. Scope and method
 
@@ -73,7 +72,7 @@ self-pentest checklist. Tooling gaps and their manual substitutes are in
 | Severity | Count | Fixed | Open | Accepted |
 |---|---|---|---|---|
 | Critical | 0 | 0 | 0 | 0 |
-| High | 3 | 2 | 1 | 0 |
+| High | 3 | 3 | 0 | 0 |
 | Medium | 6 | 5 | 1 | 0 |
 | Low | 12 | 10 | 0 | 2 |
 | Info | 9 | 0 | 0 | 9 (recorded) |
@@ -100,15 +99,16 @@ Full register with CWE, ASVS, CVSS, path, evidence and status: `security/FINDING
 | SEC-014 | Revocation reason kept for its validity window; flaky parallel test now stable | test ×15 |
 | SEC-015 | DOCX export limited to four concurrent subprocesses | unit case |
 | SEC-016 | Re-encryption skips paths outside `./secure_uploads` | build/vet + shared predicate |
+| SEC-017 | Server runs no DDL and verifies `schema_migrations`; `herasat migrate` uses the migrator role; compose runs migrations once and connects the app as `herasat_app`; migrator owns the tables | 4 unit cases (`TestRequiredMigration*`, `TestInitSQL*`, `TestServerStartup*`) |
 
 Each commit message carries the vulnerability, root cause, fix, behaviour statement,
 verification and references.
 
 ## 5. Residual risk
 
-See `security/afta/11-residual-risk.md`. Owner decisions required:
-`security/decisions/SEC-DECISION-01.md` (database privilege) and
-`security/decisions/SEC-DECISION-02.md` (redaction approval).
+See `security/afta/11-residual-risk.md`. One owner decision remains:
+`security/decisions/SEC-DECISION-02.md` (redaction approval). The database-privilege
+decision (`SEC-DECISION-01.md`) was approved as Option A and implemented in `734bd0d`.
 
 ## 6. AFTA readiness
 
@@ -120,6 +120,9 @@ See `security/afta/11-residual-risk.md`. Owner decisions required:
   AES-GCM/Argon2id stack does not satisfy it; no such requirement has been supplied.
 - Outstanding inputs from the owner: the AFTA package, the retention policy, the
   recovery objectives, and the residual-risk sign-off.
+- Deployment contract changed by SEC-017: two role passwords (`HERASAT_APP_DB_PASSWORD`,
+  `HERASAT_MIGRATOR_DB_PASSWORD`), `HERASAT_MIGRATOR_DB_CONN`, and one `migrate` step
+  before the app starts.
 
 ## 7. Pentest readiness
 

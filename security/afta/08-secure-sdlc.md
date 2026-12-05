@@ -22,7 +22,8 @@
    `crypto.go`, `audit.go`, `admin_auth.go`, `mfa.go`, `schema.sql` or `docker/init/*`
    gets a written threat note in the PR.
 4. **Migration gate**: schema changes ship with a reversible migration and a rollback
-   note; no DDL at runtime once SEC-017 is resolved.
+   note; the running server performs no DDL. Apply migrations with `herasat migrate`
+   (migrator role) before rolling the app.
 
 ## Secret handling
 

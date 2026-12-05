@@ -20,7 +20,7 @@ Updated after every commit. Head of remediation: see `git log --oneline`.
 | SEC-014 | Low | Fixed | `54c276e` | — |
 | SEC-015 | Low | Fixed | `6b862fd` | — |
 | SEC-016 | Low | Fixed | `cf83ac4` | — |
-| SEC-017 | High | **Open — decision** | — | owner must choose option A/B/C (`decisions/SEC-DECISION-01.md`) |
+| SEC-017 | High | Fixed | `734bd0d` | — |
 | SEC-018 | Medium | **Open — decision** | — | owner must choose approval model (`decisions/SEC-DECISION-02.md`) |
 | SEC-019 | Low | Accepted risk | — | owner acknowledgement |
 | SEC-020 | Low | Accepted risk | — | owner acknowledgement |
@@ -46,6 +46,7 @@ ed7e226 fix(sec): SEC-012 cap stored upload filename
 54c276e fix(sec): SEC-014 keep revocation reason readable
 6b862fd fix(sec): SEC-015 bound DOCX export workers
 cf83ac4 fix(sec): SEC-016 contain re-encryption paths
+734bd0d fix(sec): SEC-017 split migration from app role
 ```
 
 ## Gate status
@@ -57,5 +58,5 @@ cf83ac4 fix(sec): SEC-016 contain re-encryption paths
 | `go test ./... -count=1` | pass (repeated 5×) |
 | `-race` | not runnable on this host (no C toolchain) |
 | gosec / govulncheck / gitleaks / trivy / ZAP | tools not installed; manual substitutes in `03-tooling.md` |
-| Live DB privilege test | blocked on SEC-017 decision |
+| Live DB privilege test | requires a PostgreSQL host; SQL reviewed and guarded by tests |
 | Restore drill | not performed (no PostgreSQL) |

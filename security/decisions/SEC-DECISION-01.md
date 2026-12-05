@@ -1,12 +1,12 @@
 # SEC-DECISION-01 — Database least privilege vs. runtime DDL
 
-Status: **Awaiting owner decision**
+Status: **Approved — Option A implemented in `734bd0d`**
 Raised: 2026-12-05
 Affects: `docker-compose.yml`, `docker/init/03_least_privilege_roles.sh`, `.env.example`, `db.go`
 
-## What the code does today
+## What the code did before the fix
 
-- `InitDB` (`db.go:20-71`) connects with `HERASAT_DB_CONN`, then at every boot:
+- The old `InitDB` connected with `HERASAT_DB_CONN` and at every boot:
   1. `runMigrations()` — `CREATE TABLE IF NOT EXISTS schema_migrations`, `ALTER TABLE`
      blocks, `CREATE UNIQUE INDEX` (`db.go:77-200`).
   2. `enforceImmutableAuditLogs()` — `CREATE OR REPLACE FUNCTION` + `CREATE TRIGGER`
@@ -68,13 +68,38 @@ It needs an owner decision because it changes the deployment contract (new env
 var, new init step) and because a production database must be checked for whether
 `schema_migrations` is already populated before switching the DSN.
 
-## Owner decision needed
+## Owner decision
 
-- [ ] Approve option A (add `migrate` subcommand + `HERASAT_MIGRATOR_DB_CONN`,
-      switch compose to `herasat_app`).
-- [ ] Or state that the deployment will set `HERASAT_DEV_MODE=1` deliberately and
-      accept the weakened gates (then this becomes an accepted risk entry).
-- [ ] Or keep the superuser DSN and accept the audit-immutability risk (option C).
+- [x] **Option A approved** (2026-12-05).
 
-Until decided, the finding stays open in `security/FINDINGS.md` as
-`SEC-005` with status **Open (decision required)**.
+## What was implemented
+
+- `InitDBServer` opens the pool, verifies `schema_migrations` against the required
+  versions, and runs **no DDL**. Missing versions abort startup with a message telling
+  the operator to run `herasat migrate`.
+- `herasat migrate` applies migrations using `HERASAT_MIGRATOR_DB_CONN` (falls back to
+  `HERASAT_DB_CONN` when unset).
+- `docker-compose.yml` runs a one-shot `migrate` service before `app`
+  (`condition: service_completed_successfully`) and connects the app as `herasat_app`
+  with `HERASAT_APP_DB_PASSWORD`.
+- `docker/init/03_least_privilege_roles.sh` makes `herasat_migrator` the owner of every
+  table and sequence; `herasat_app` keeps DML only, with no audit DELETE/TRUNCATE.
+- `schema.sql` and `docker/init/01_schema.sql` seed `schema_migrations` with versions 1
+  and 2 so a freshly initialised database is already current.
+- The WORM self-heal now skips creation when both triggers already verify, so a
+  non-owner role does not need DDL.
+- `backup` and `reencrypt` use the app role; `restore` uses the migrator role because
+  replaying a dump needs DDL.
+
+## Operational note for an existing database
+
+A database created before this change already has `schema_migrations` populated by the
+running server, so the app role switch needs no extra SQL. If the database was created
+from `schema.sql` manually and `schema_migrations` is empty, run `herasat migrate` with a
+role that owns the tables (the migrator, after the ownership step above).
+
+## Verification
+
+`go test . -run 'TestRequiredMigration|TestMissingMigration|TestInitSQL|TestServerStartup' -count=1`
+plus a live check on staging: start the app as `herasat_app` and confirm
+`ALTER TABLE audit_logs DISABLE TRIGGER ALL` is rejected.

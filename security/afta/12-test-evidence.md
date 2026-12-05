@@ -45,6 +45,10 @@ engagement (2026-12-05).
 | `TestUploadFileNameIsBoundedAndFlattened` | `upload_filename_test.go` | SEC-012 |
 | `TestSessionTerminatedParallelPersistence` (existing, now stable) | `admin_auth_handling_test.go` | SEC-014 |
 | `TestDocxExportConcurrencyIsBounded` | `docx_limiter_test.go` | SEC-015 |
+| `TestRequiredMigrationVersionsAreDeclared` | `migration_schema_test.go` | SEC-017 |
+| `TestMissingMigrationVersions` | `migration_schema_test.go` | SEC-017 |
+| `TestInitSQLSeedsEveryRequiredMigration` | `migration_schema_test.go` | SEC-017 |
+| `TestServerStartupDoesNotRunDDL` | `migration_schema_test.go` | SEC-017 |
 
 ## Captured proofs (no unit test possible)
 
@@ -74,7 +78,7 @@ engagement (2026-12-05).
 go build ./...
 go vet ./...
 go test ./... -count=1
-go test . -run 'TestAudit|TestForwarding|TestUploadSlot|TestCSRFThrottle|TestAdminIPBlockAudit|TestLockoutCache|TestSyslogMsgID|TestCaptchaChallenge|TestInitialAdminPassword|TestUploadFileName|TestDocxExport|TestImmutableAuditLogs' -count=1
+go test . -run 'TestAudit|TestForwarding|TestUploadSlot|TestCSRFThrottle|TestAdminIPBlockAudit|TestLockoutCache|TestSyslogMsgID|TestCaptchaChallenge|TestInitialAdminPassword|TestUploadFileName|TestDocxExport|TestImmutableAuditLogs|TestRequiredMigration|TestMissingMigration|TestInitSQL|TestServerStartup' -count=1
 ```
 
 Not run here and required on staging: `-race`, `gosec`, `govulncheck`, `gitleaks`,

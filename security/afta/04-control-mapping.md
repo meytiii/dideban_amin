@@ -42,7 +42,7 @@ regardless of clause numbering.
 |---|---|
 | Clause-by-clause AFTA requirement IDs | owner must supply the official package |
 | National cryptography requirement (if AFTA mandates approved algorithms) | owner must supply the specification; no deviation is claimed or hidden |
-| Row-level security as an AFTA expectation | decision on SEC-017 (least-privilege DB role) |
+
 | Two-person approval for redaction | decision on SEC-018 |
 
 ## Statement

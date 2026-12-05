@@ -17,7 +17,7 @@ installed in this environment — see `security/03-tooling.md` for what was run 
 
 | ID | Title | Sev | CVSS | CWE | OWASP | ASVS | Status | Commit |
 |---|---|---|---|---|---|---|---|---|
-| SEC-017 | App connects to PostgreSQL as superuser; least-privilege role unused | High | 8.1 | CWE-250 | A01:2025 | 1.2.3 | **Open — decision** | — |
+| SEC-017 | App connects to PostgreSQL as superuser; least-privilege role unused | High | 8.1 | CWE-250 | A01:2025 | 1.2.3 | Fixed | `734bd0d` |
 | SEC-001 | Audit chain accepts unkeyed legacy hashes anywhere in the chain | High | 7.2 | CWE-347 | A08:2025 | 16.3.3 | Fixed | `97c9507` |
 | SEC-002 | Forwarding history leaks every region's rows to a regional user | High | 7.1 | CWE-639 | A01:2025 | 4.2.1 | Fixed | `d7c9dc4` |
 | SEC-004 | Global upload slot held across a 5-minute body read (intake DoS) | Medium | 5.3 | CWE-400 | A04:2025 | 4.4.1 | Fixed | `4473b00` |
@@ -47,15 +47,15 @@ installed in this environment — see `security/03-tooling.md` for what was run 
 | SEC-028 | Report-list preview decrypts bound ciphertext with the wrong helper | Info | — | CWE-693 | A04:2025 | 6.2.1 | Observation | — |
 | SEC-029 | CSV export lacks formula-injection escaping | Info | — | CWE-1236 | A03:2025 | 1.2.4 | Observation | — |
 
-Counts: Critical 0 · High 3 (1 open) · Medium 6 (1 open) · Low 12 (2 accepted) · Info 9.
+Counts: Critical 0 · High 3 (all fixed) · Medium 6 (1 open) · Low 12 (2 accepted) · Info 9.
 
 ## Top risks for the pentest
 
-1. **Database superuser** (SEC-017) — the shipped compose DSN uses the PostgreSQL
-   superuser, so the app's own startup gate fails; the only ways to boot are
-   `HERASAT_DEV_MODE=1` (which also disables the Host, CIDR and TLS gates) or a manual
-   DSN change that then fails on runtime DDL. A tester who gets any SQL primitive owns
-   the whole database, including the WORM triggers.
+1. **Database privilege separation** (SEC-017, fixed) — before this engagement the
+   shipped compose DSN used the PostgreSQL superuser and the stack could not boot
+   without `HERASAT_DEV_MODE=1`. Now the app connects as `herasat_app` and migrations
+   run once as `herasat_migrator`. Retest: connect as the app role and attempt
+   `ALTER TABLE audit_logs DISABLE TRIGGER ALL` — expect permission denied.
 2. **Redaction without a second approver** (SEC-018) — one superuser account can erase
    a case's content and attachments in a single request while the deletion flow asks
    for two people.
@@ -78,30 +78,26 @@ CVSS:         CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H (8
 CWE:          CWE-250 (Execution with Unnecessary Privileges)
 OWASP:        A01:2025 Broken Access Control
 ASVS 5.0:     1.2.3, 1.3.2
-Location:     docker-compose.yml:12, docker-compose.yml:46, db.go:20-71
-Path:         compose DSN herasat_user → sql.Open → every statement runs as the DB
-              superuser and table owner
-Impact:       Any SQL injection or app-process compromise escalates to full database
-              control: triggers can be disabled (SET session_replication_role=replica),
-              the schema rewritten, and encrypted columns read with the app's own keys.
-              The least-privilege role created in docker/init/03 is never used. The
-              shipped stack also cannot boot: db.go:657-660 refuses a superuser
-              connection in production mode, so operators must set HERASAT_DEV_MODE=1,
-              which disables the Host, admin-CIDR and TLS gates too.
-Evidence:     docker-compose.yml:12 HERASAT_DB_CONN=postgres://herasat_user:...;
-              POSTGRES_USER: herasat_user (superuser in the official image);
-              docker/init/01_schema.sql:2 GRANT ALL ON SCHEMA public TO herasat_user;
-              db.go:648-681 startup gate; docker/init/03_least_privilege_roles.sh:15-39
-              creates herasat_app/herasat_migrator but no config references them.
-Confidence:   Confirmed
-Fix plan:     Separate migration from runtime (migrate subcommand with
-              HERASAT_MIGRATOR_DB_CONN), point the app DSN at herasat_app, keep the
-              superuser startup gate.
-Blast radius: deployment config, db.go startup sequence, one extra deploy step.
-Verification: boot the stack with the new DSN and confirm VerifyAppRolePrivileges
-              passes; attempt ALTER TABLE audit_logs DISABLE TRIGGER as the app role and
-              expect permission denied.
-Status:       Open — decision required (security/decisions/SEC-DECISION-01.md)
+Location:     docker-compose.yml:1-40, db.go:19-130, docker/init/03_least_privilege_roles.sh
+Path:         compose DSN → sql.Open → every statement ran as the DB superuser and
+              table owner
+Impact:       Any SQL primitive or app-process compromise escalated to full database
+              control: triggers could be disabled, the schema rewritten, and encrypted
+              columns read with the app's own keys. The least-privilege role created in
+              docker/init/03 was never used, and the shipped stack could not boot in
+              production because db.go refuses a superuser connection — so the only way
+              to run it was HERASAT_DEV_MODE=1, which also disabled the Host, admin-CIDR
+              and TLS gates.
+Evidence:     Old compose used herasat_user for both POSTGRES_USER and the app DSN;
+              docker/init/03 created herasat_app/herasat_migrator with no consumer.
+Fix:          Server verifies schema_migrations and runs no DDL (`InitDBServer`);
+              `herasat migrate` applies migrations with HERASAT_MIGRATOR_DB_CONN; the
+              compose migrate service runs once before the app and the app connects as
+              herasat_app; init SQL seeds schema_migrations and makes herasat_migrator
+              the table owner; WORM self-heal is skipped when the triggers verify.
+Blast radius: deployment config and startup sequence; no request/response change.
+Verification: go test . -run 'TestRequiredMigration|TestMissingMigration|TestInitSQL|TestServerStartup' -count=1
+Status:       Fixed (734bd0d)
 ```
 
 ### SEC-001 — Audit chain accepts unkeyed legacy hashes anywhere in the chain
@@ -465,7 +461,7 @@ Status:       Accepted risk — document in the AFTA pack; recommend sslmode=req
 | ID | Observation | Why it is not a vulnerability |
 |---|---|---|
 | SEC-021 | Syslog exporter defaults to plaintext UDP (`.env.example:70`) | Disabled by default; audit data also stays in the WORM table. Enable TLS/TCP before production SIEM export. |
-| SEC-022 | No row-level security; the app role holds DML on every table | Access control is enforced in handlers (`canAdminAccessReport`); RLS would be defence in depth. Recommend as part of SEC-017. |
+| SEC-022 | No row-level security; the app role holds DML on every table | Access control is enforced in handlers (`canAdminAccessReport`); RLS would be defence in depth. The app role no longer owns tables or holds DDL (SEC-017). |
 | SEC-023 | `DecryptBoundField` falls back to trying every ring key, ignoring the kid label (crypto.go:340-349) | Each attempt still requires the correct AAD and a valid GCM tag, so a retired key cannot forge data; the fallback only affects which key succeeds. |
 | SEC-024 | MFA/takeover UA binding is skipped when the client sends no User-Agent (mfa.go:271, :808) | IP binding still applies, tokens are single-use and expire in 3 minutes. |
 | SEC-025 | Per-user `totp_enforced` is only enforced when `HERASAT_REQUIRE_2FA` is set (admin_auth.go:187) | Configuration semantics, documented; set the global flag in production. |
