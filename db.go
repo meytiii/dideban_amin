@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -590,19 +591,23 @@ func migrateTrackingCodes(db *sql.DB) error {
 	return nil
 }
 
-func enforceImmutableAuditLogs() {
-	query := `
-	CREATE OR REPLACE FUNCTION prevent_audit_log_modification()
-	RETURNS TRIGGER AS $$
-	BEGIN
-		RAISE EXCEPTION 'AFTA SECURITY VIOLATION: Audit logs are immutable (WORM) and cannot be updated or deleted.';
-	END;
-	$$ LANGUAGE plpgsql;
-
+const immutableAuditLogsSQL = `
 	DO $$
 	BEGIN
 		IF NOT EXISTS (
-			SELECT 1 FROM pg_trigger WHERE tgname = 'trg_immutable_audit_logs'
+			SELECT 1 FROM pg_proc WHERE proname = 'prevent_audit_log_modification'
+		) THEN
+			CREATE FUNCTION prevent_audit_log_modification()
+			RETURNS TRIGGER AS $body$
+			BEGIN
+				RAISE EXCEPTION 'AFTA SECURITY VIOLATION: Audit logs are immutable (WORM) and cannot be updated or deleted.';
+			END;
+			$body$ LANGUAGE plpgsql;
+		END IF;
+
+		IF NOT EXISTS (
+			SELECT 1 FROM pg_trigger
+			WHERE tgname = 'trg_immutable_audit_logs' AND tgrelid = 'audit_logs'::regclass
 		) THEN
 			CREATE TRIGGER trg_immutable_audit_logs
 			BEFORE UPDATE OR DELETE ON audit_logs
@@ -611,7 +616,8 @@ func enforceImmutableAuditLogs() {
 		END IF;
 
 		IF NOT EXISTS (
-			SELECT 1 FROM pg_trigger WHERE tgname = 'trg_immutable_audit_logs_truncate'
+			SELECT 1 FROM pg_trigger
+			WHERE tgname = 'trg_immutable_audit_logs_truncate' AND tgrelid = 'audit_logs'::regclass
 		) THEN
 			CREATE TRIGGER trg_immutable_audit_logs_truncate
 			BEFORE TRUNCATE ON audit_logs
@@ -620,7 +626,9 @@ func enforceImmutableAuditLogs() {
 		END IF;
 	END $$;
 	`
-	if _, err := DB.Exec(query); err != nil {
+
+func enforceImmutableAuditLogs() {
+	if _, err := DB.Exec(immutableAuditLogsSQL); err != nil {
 		log.Printf("Notice: Immutable audit log trigger status: %v", err)
 	} else {
 		log.Println("Immutable audit log security constraints active (AFTA WORM Compliant).")
@@ -641,6 +649,21 @@ func VerifyWORMTriggers(db *sql.DB) error {
 	}
 	if count < 2 {
 		return fmt.Errorf("WORM triggers missing or disabled on audit_logs table (found %d of 2)", count)
+	}
+
+	var raises bool
+	err = db.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM pg_proc
+			WHERE proname = 'prevent_audit_log_modification'
+			  AND pg_get_functiondef(oid) ILIKE '%RAISE EXCEPTION%'
+		)
+	`).Scan(&raises)
+	if err != nil {
+		return fmt.Errorf("failed to verify WORM trigger function body: %w", err)
+	}
+	if !raises {
+		return errors.New("WORM trigger function prevent_audit_log_modification() no longer raises an exception")
 	}
 	return nil
 }
