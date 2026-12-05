@@ -190,12 +190,24 @@ func TestRestrictedSessionMiddlewareEnforcement(t *testing.T) {
 	}
 }
 
-func TestInitialAdminPasswordGenerator(t *testing.T) {
-	pwd := generateInitialPassword()
-	if len(pwd) < 24 {
-		t.Fatalf("expected generated initial password length >= 24, got %d", len(pwd))
+func TestInitialAdminPasswordRequiresExplicitValue(t *testing.T) {
+	t.Setenv("HERASAT_INITIAL_ADMIN_PASSWORD", "")
+	if _, err := resolveInitialAdminPassword(); err == nil {
+		t.Fatal("bootstrap must refuse to create a superuser without an explicit password")
 	}
-	if err := ValidatePasswordComplexity(pwd); err != nil {
-		t.Fatalf("expected generated password to satisfy complexity policy, got: %v", err)
+
+	t.Setenv("HERASAT_INITIAL_ADMIN_PASSWORD", "short")
+	if _, err := resolveInitialAdminPassword(); err == nil {
+		t.Fatal("bootstrap must refuse a password shorter than 12 characters")
+	}
+
+	valid := "Initial-Admin-Pass-2026!"
+	t.Setenv("HERASAT_INITIAL_ADMIN_PASSWORD", valid)
+	got, err := resolveInitialAdminPassword()
+	if err != nil {
+		t.Fatalf("expected valid password to be accepted: %v", err)
+	}
+	if got != valid {
+		t.Fatalf("expected %q, got %q", valid, got)
 	}
 }

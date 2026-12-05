@@ -2,13 +2,11 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"errors"
 	"flag"
 	"fmt"
 	"log"
-	"math/big"
 	"os"
 	"strings"
 	"time"
@@ -704,37 +702,15 @@ func VerifyAppRolePrivileges(db *sql.DB) error {
 	return nil
 }
 
-func generateInitialPassword() string {
-	const (
-		upperChars  = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-		lowerChars  = "abcdefghijkmnopqrstuvwxyz"
-		digitChars  = "23456789"
-		symbolChars = "!@#$%^&*()-_=+"
-	)
-	var password []byte
-	b := make([]byte, 1)
-
-	rand.Read(b)
-	password = append(password, upperChars[int(b[0])%len(upperChars)])
-	rand.Read(b)
-	password = append(password, lowerChars[int(b[0])%len(lowerChars)])
-	rand.Read(b)
-	password = append(password, digitChars[int(b[0])%len(digitChars)])
-	rand.Read(b)
-	password = append(password, symbolChars[int(b[0])%len(symbolChars)])
-
-	allChars := upperChars + lowerChars + digitChars + symbolChars
-	for i := 0; i < 20; i++ {
-		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(allChars))))
-		if err != nil {
-			b := make([]byte, 1)
-			rand.Read(b)
-			password = append(password, allChars[int(b[0])%len(allChars)])
-		} else {
-			password = append(password, allChars[n.Int64()])
-		}
+func resolveInitialAdminPassword() (string, error) {
+	raw := strings.TrimSpace(os.Getenv("HERASAT_INITIAL_ADMIN_PASSWORD"))
+	if raw == "" {
+		return "", errors.New("HERASAT_INITIAL_ADMIN_PASSWORD is not set")
 	}
-	return string(password)
+	if len(raw) < 12 {
+		return "", errors.New("HERASAT_INITIAL_ADMIN_PASSWORD must be at least 12 characters long")
+	}
+	return raw, nil
 }
 
 func bootstrapInitialAdmin(db *sql.DB) {
@@ -757,13 +733,9 @@ func bootstrapInitialAdmin(db *sql.DB) {
 		adminFullName = "مدیر ارشد فناوری اطلاعات"
 	}
 
-	rawPassword := strings.TrimSpace(os.Getenv("HERASAT_INITIAL_ADMIN_PASSWORD"))
-	if rawPassword != "" && len(rawPassword) < 12 {
-		log.Fatalf("FATAL: HERASAT_INITIAL_ADMIN_PASSWORD must be at least 12 characters long.")
-	}
-	if rawPassword == "" {
-		rawPassword = generateInitialPassword()
-		log.Printf("INITIAL ADMINISTRATIVE USER PROVISIONED (Username: %s). Temporary credentials configured securely.", adminUsername)
+	rawPassword, pwErr := resolveInitialAdminPassword()
+	if pwErr != nil {
+		log.Fatalf("FATAL: no superuser exists and %v. Set HERASAT_INITIAL_ADMIN_PASSWORD for the first boot (at least 12 characters), log in, change it, then unset it.", pwErr)
 	}
 
 	hashed, err := HashPassword(rawPassword)

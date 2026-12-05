@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
-	"strings"
 	"testing"
 	"time"
 )
@@ -126,23 +125,6 @@ func TestTOTPDatabaseReplayProtection(t *testing.T) {
 	valid3, err3 := VerifyTOTPCode(username, secret, code)
 	if valid3 || err3 != ErrTOTPReplayed {
 		t.Fatalf("expected ErrTOTPReplayed from database used_mfa_nonces after memory wipe, got valid=%v, err=%v", valid3, err3)
-	}
-}
-
-func TestBootstrapPasswordGeneration(t *testing.T) {
-	pwd := generateInitialPassword()
-	if len(pwd) < 20 {
-		t.Fatalf("expected initial password length >= 20, got %d", len(pwd))
-	}
-
-	hasUpper := strings.ContainsAny(pwd, "ABCDEFGHJKLMNPQRSTUVWXYZ")
-	hasLower := strings.ContainsAny(pwd, "abcdefghijkmnopqrstuvwxyz")
-	hasDigit := strings.ContainsAny(pwd, "23456789")
-	hasSymbol := strings.ContainsAny(pwd, "!@#$%^&*()-_=+")
-
-	if !hasUpper || !hasLower || !hasDigit || !hasSymbol {
-		t.Fatalf("initial password missing required character classes: upper=%v, lower=%v, digit=%v, sym=%v",
-			hasUpper, hasLower, hasDigit, hasSymbol)
 	}
 }
 
