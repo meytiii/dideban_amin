@@ -6,18 +6,23 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
+	"time"
 )
 
 func TestUploadLimiterCapacity(t *testing.T) {
-	var wg sync.WaitGroup
-	for i := 0; i < 10; i++ {
+	for i := 0; i < cap(uploadLimiter); i++ {
 		uploadLimiter <- struct{}{}
 	}
+	defer func() {
+		for i := 0; i < cap(uploadLimiter); i++ {
+			<-uploadLimiter
+		}
+	}()
 
-	req := httptest.NewRequest("POST", "/api/reports/submit", strings.NewReader("dummy"))
-	req.Header.Set("Content-Type", "multipart/form-data; boundary=something")
+	body, contentType := buildReportMultipart(t, GenerateCaptchaToken(7, 2*time.Minute), "7", strings.Repeat("x", 60))
+	req := httptest.NewRequest("POST", "/api/report", body)
+	req.Header.Set("Content-Type", contentType)
 	rec := httptest.NewRecorder()
 
 	SubmitReportHandler(rec, req)
@@ -25,11 +30,6 @@ func TestUploadLimiterCapacity(t *testing.T) {
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected HTTP 503 Service Unavailable when upload semaphore exhausted, got %d", rec.Code)
 	}
-
-	for i := 0; i < 10; i++ {
-		<-uploadLimiter
-	}
-	wg.Wait()
 }
 
 func TestZipInspectionNestedMaliciousPDF(t *testing.T) {

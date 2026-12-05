@@ -180,14 +180,6 @@ func init() {
 }
 
 func SubmitReportHandler(w http.ResponseWriter, r *http.Request) {
-	select {
-	case uploadLimiter <- struct{}{}:
-		defer func() { <-uploadLimiter }()
-	default:
-		http.Error(w, "سامانه در حال حاضر تحت بار کاری بالا است. لطفاً چند لحظه بعد مجدداً تلاش فرمایید.", http.StatusServiceUnavailable)
-		return
-	}
-
 	rc := http.NewResponseController(w)
 	_ = rc.SetReadDeadline(time.Now().Add(5 * time.Minute))
 
@@ -290,6 +282,14 @@ func SubmitReportHandler(w http.ResponseWriter, r *http.Request) {
 	reportType := "anonymous"
 	if rawName != "" || rawPhone != "" {
 		reportType = "identified"
+	}
+
+	select {
+	case uploadLimiter <- struct{}{}:
+		defer func() { <-uploadLimiter }()
+	default:
+		http.Error(w, "سامانه در حال حاضر تحت بار کاری بالا است. لطفاً چند لحظه بعد مجدداً تلاش فرمایید.", http.StatusServiceUnavailable)
+		return
 	}
 
 	trackingCode := generateTrackingCode()
