@@ -1,15 +1,15 @@
 # SEC-DECISION-02 — Two-person approval for redaction
 
-Status: **Awaiting owner decision**
+Status: **Approved — Option B implemented in `853a581`**
 Raised: 2026-12-05
 Affects: `admin_handlers.go` (`RedactReportHandler`), `schema.sql`, admin frontend
 
-## What the code does today
+## What the code did before the fix
 
 - `POST /api/admin/report/delete` is gated by `HERASAT_TWO_PERSON_DELETION`
   (`admin_handlers.go:2723-2790`): when enabled, a deletion request is written to
   `pending_deletions` and a *different* superuser must approve it within 24 hours.
-- `POST /api/admin/report/redact` (`admin_handlers.go:2917-3033`) checks only
+- `POST /api/admin/report/redact` (old `admin_handlers.go:2917-3033`) checked only
   `admin.IsSuperuser`, then overwrites `reporter_name`, `reporter_phone`,
   `description`, deletes attachment files from disk and blanks their metadata.
   It is fully audited (`REPORT_REDACTION` with `FIELDS` and `REASON`) but needs no
@@ -61,12 +61,36 @@ The control is a business rule, not a code defect with one correct fix:
 dual-controlled. Option A is tempting but the opaque payload will hurt the AFTA
 evidence review.
 
-## Owner decision needed
+## Owner decision
 
-- [ ] Approve B (schema addition + approval flow + admin UI), and confirm whether
-      redaction must be blocked entirely while the flag is on until B ships.
-- [ ] Or approve D and state the accepted residual risk.
-- [ ] Or state that `HERASAT_TWO_PERSON_DELETION` is intentionally off and the control
-      is not part of the AFTA scope for this deployment.
+- [x] **Option B approved** (2026-12-05).
 
-Until decided, `SEC-006` stays **Open (decision required)** in `security/FINDINGS.md`.
+## What was implemented
+
+- Migration 3 adds `pending_redactions` (report, requester, reason, three field flags,
+  file-id array, status, approver, timestamps), seeded in `schema.sql` and
+  `docker/init/01_schema.sql`. Reversible: `DROP TABLE pending_redactions;` and delete
+  version 3 from `schema_migrations`.
+- `RedactReportHandler` now resolves a mode: with `HERASAT_TWO_PERSON_DELETION=true` an
+  empty or `request` action files a request and returns `202` with `pending_id`;
+  `approve` and `reject` act on a pending row. With the flag off, the original
+  single-request behaviour is unchanged.
+- Approval requires: status `pending`, a different superuser, and less than 24 hours
+  since the request. The redaction itself runs in the approving superuser's transaction
+  and is audited as `REPORT_REDACTION`; request and reject are audited separately.
+- `GET /api/admin/report/pending-redactions` (superuser) lists open requests, so an
+  approver can find the `pending_id` without out-of-band coordination.
+- The redaction body was extracted into `executeRedaction` so direct and approved paths
+  cannot drift.
+
+## Deviation from the written option
+
+The option text said "JSONB column for the flags". Explicit boolean columns plus a
+`BIGINT[]` were used instead: they are queryable, typed, and avoid a JSON parser in the
+approval path. The behaviour is the same.
+
+## UI note
+
+The admin panel has no redaction screen today (the endpoint is API-only), so no UI was
+changed. If one is added, it must handle the `202 pending_approval` response and offer
+the approval list; the API is ready for it.

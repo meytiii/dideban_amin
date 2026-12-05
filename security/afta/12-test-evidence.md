@@ -49,6 +49,10 @@ engagement (2026-12-05).
 | `TestMissingMigrationVersions` | `migration_schema_test.go` | SEC-017 |
 | `TestInitSQLSeedsEveryRequiredMigration` | `migration_schema_test.go` | SEC-017 |
 | `TestServerStartupDoesNotRunDDL` | `migration_schema_test.go` | SEC-017 |
+| `TestRedactionModeRequiresApprovalWhenEnabled` | `redaction_approval_test.go` | SEC-018 |
+| `TestRedactionModeDirectWhenDisabled` | `redaction_approval_test.go` | SEC-018 |
+| `TestValidatePendingRedaction` | `redaction_approval_test.go` | SEC-018 |
+| `TestRedactionFlagsAreCarriedThrough` | `redaction_approval_test.go` | SEC-018 |
 
 ## Captured proofs (no unit test possible)
 
@@ -78,7 +82,7 @@ engagement (2026-12-05).
 go build ./...
 go vet ./...
 go test ./... -count=1
-go test . -run 'TestAudit|TestForwarding|TestUploadSlot|TestCSRFThrottle|TestAdminIPBlockAudit|TestLockoutCache|TestSyslogMsgID|TestCaptchaChallenge|TestInitialAdminPassword|TestUploadFileName|TestDocxExport|TestImmutableAuditLogs|TestRequiredMigration|TestMissingMigration|TestInitSQL|TestServerStartup' -count=1
+go test . -run 'TestAudit|TestForwarding|TestUploadSlot|TestCSRFThrottle|TestAdminIPBlockAudit|TestLockoutCache|TestSyslogMsgID|TestCaptchaChallenge|TestInitialAdminPassword|TestUploadFileName|TestDocxExport|TestImmutableAuditLogs|TestRequiredMigration|TestMissingMigration|TestInitSQL|TestServerStartup|TestRedaction|TestValidatePendingRedaction' -count=1
 ```
 
 Not run here and required on staging: `-race`, `gosec`, `govulncheck`, `gitleaks`,

@@ -48,7 +48,8 @@ including 404/405 — receives security headers.
 | 31 | GET | `/api/profanity-rules` | session | **superuser** | `GetProfanityRulesHandler` | `main.go:379` |
 | 32 | POST | `/api/admin/change-my-password` | session + CSRF | any admin | `ChangeMyPasswordHandler` | `main.go:381` |
 | 33 | POST | `/api/admin/report/delete` | session + CSRF | **superuser** | `DeleteReportHandler` | `main.go:383` |
-| 34 | POST | `/api/admin/report/redact` | session + CSRF | **superuser** | `RedactReportHandler` | `main.go:384` |
+| 34 | POST | `/api/admin/report/redact` | session + CSRF | **superuser** (second approver when two-person is on) | `RedactReportHandler` | `main.go:384` |
+| 34a | GET | `/api/admin/report/pending-redactions` | session | **superuser** | `GetPendingRedactionsHandler` | `main.go:385` |
 | 35 | GET | `/api/admin/users` | session | **superuser** | `GetUsersHandler` | `main.go:385` |
 | 36 | POST | `/api/admin/users/create` | session + CSRF | **superuser** | `CreateUserHandler` | `main.go:386` |
 | 37 | POST | `/api/admin/users/update` | session + CSRF | **superuser** | `UpdateUserHandler` | `main.go:387` |

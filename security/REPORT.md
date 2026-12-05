@@ -1,6 +1,6 @@
 # Security Report — Dideban-e Amin
 
-Date: 2026-12-05 · Baseline `36d859b` · Remediation through `734bd0d`
+Date: 2026-12-05 · Baseline `36d859b` · Remediation through `853a581`
 Standards: OWASP ASVS 5.0 L2 (+L3 for auth, crypto, logging), OWASP Top 10:2025.
 
 ---
@@ -27,7 +27,8 @@ Standards: OWASP ASVS 5.0 L2 (+L3 for auth, crypto, logging), OWASP Top 10:2025.
 
 شش یافته متوسط: چهار مورد حملات انکار سرویس روی سامانه ثبت گزارش و لاگ حسابرسی
 (اصلاح شد)، یک مورد بازنویسی تابع محافظت WORM توسط خود برنامه (اصلاح شد)، و یک مورد
-**پاک‌سازی پرونده بدون تأیید شخص دوم** که نیازمند تصمیم مالک است.
+**پاک‌سازی پرونده بدون تأیید شخص دوم** که پس از تأیید مالک، اکنون با تأیید مدیر ارشد
+دوم و در بازه ۲۴ ساعته اجرا می‌شود.
 
 موارد کم‌خطر (کپچا با ۱۸ حالت پاسخ، تزریق در پیام syslog، نشت نام فایل، و …) اصلاح
 شدند. دو ریسک باقی‌مانده (قفل حساب با درخواست‌های توزیع‌شده، و `sslmode=disable` در
@@ -45,14 +46,14 @@ govulncheck، gitleaks، trivy، ZAP) و آزمون بازیابی پشتیبا�
 The portal's core controls — Argon2id passwords, AES-256-GCM with row-bound AAD, opaque
 hashed sessions, single-use captcha and MFA tokens, WORM audit table — are genuinely
 implemented, not decorative. The engagement found 28 issues: **0 Critical, 3 High,
-6 Medium, 12 Low, 9 Info**. Seventeen are fixed with a regression test or captured
-proof. One remains open because it needs an owner decision, and the accepted risks are
-listed with compensating controls.
+6 Medium, 12 Low, 9 Info**. Eighteen are fixed with a regression test or captured
+proof. No Critical, High or Medium finding remains open. Two Low risks are accepted with
+compensating controls, and nine informational observations are recorded.
 
-Not fixed, and stated plainly: a single superuser can redact a case without a second
-approver (SEC-018, decision pending), and a distributed attacker can lock an account for
-15 minutes (SEC-019, accepted). Nothing in this report claims the product is "fully
-secure" or "100 % compliant".
+Not fixed, and stated plainly: a distributed attacker can lock an admin account for 15
+minutes (SEC-019, accepted), and the app→DB hop inside the compose network uses
+`sslmode=disable` (SEC-020, accepted). Nothing in this report claims the product is
+"fully secure" or "100 % compliant".
 
 ## 2. Scope and method
 
@@ -73,7 +74,7 @@ self-pentest checklist. Tooling gaps and their manual substitutes are in
 |---|---|---|---|---|
 | Critical | 0 | 0 | 0 | 0 |
 | High | 3 | 3 | 0 | 0 |
-| Medium | 6 | 5 | 1 | 0 |
+| Medium | 6 | 6 | 0 | 0 |
 | Low | 12 | 10 | 0 | 2 |
 | Info | 9 | 0 | 0 | 9 (recorded) |
 
@@ -100,15 +101,17 @@ Full register with CWE, ASVS, CVSS, path, evidence and status: `security/FINDING
 | SEC-015 | DOCX export limited to four concurrent subprocesses | unit case |
 | SEC-016 | Re-encryption skips paths outside `./secure_uploads` | build/vet + shared predicate |
 | SEC-017 | Server runs no DDL and verifies `schema_migrations`; `herasat migrate` uses the migrator role; compose runs migrations once and connects the app as `herasat_app`; migrator owns the tables | 4 unit cases (`TestRequiredMigration*`, `TestInitSQL*`, `TestServerStartup*`) |
+| SEC-018 | `pending_redactions` (migration 3) plus request/approve/reject flow; a different superuser must approve within 24 hours; listing endpoint added | 4 unit cases (`TestRedaction*`, `TestValidatePendingRedaction`) |
 
 Each commit message carries the vulnerability, root cause, fix, behaviour statement,
 verification and references.
 
 ## 5. Residual risk
 
-See `security/afta/11-residual-risk.md`. One owner decision remains:
-`security/decisions/SEC-DECISION-02.md` (redaction approval). The database-privilege
-decision (`SEC-DECISION-01.md`) was approved as Option A and implemented in `734bd0d`.
+See `security/afta/11-residual-risk.md`. Both owner decisions are approved and
+implemented: database privilege as Option A (`734bd0d`) and redaction approval as
+Option B (`853a581`). No decision is outstanding; the remaining items are the two
+accepted Low risks and the informational observations.
 
 ## 6. AFTA readiness
 

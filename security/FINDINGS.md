@@ -25,7 +25,7 @@ installed in this environment — see `security/03-tooling.md` for what was run 
 | SEC-003 | Startup rewrites the WORM trigger function as the app role | Medium | 5.0 | CWE-693 | A08:2025 | 16.3.3 | Fixed | `a0d5625` |
 | SEC-007 | Every blocked admin request wrote an audit row (amplification) | Medium | 5.0 | CWE-770 | A04:2025 | 16.4.2 | Fixed | `83d7361` |
 | SEC-008 | Unbounded lockout map and `admin_login_attempts` growth | Medium | 5.0 | CWE-770 | A04:2025 | 2.2.1 | Fixed | `661c051` |
-| SEC-018 | Redaction bypasses the two-person deletion control | Medium | 4.7 | CWE-693 | A04:2025 | 2.5.5 | **Open — decision** | — |
+| SEC-018 | Redaction bypasses the two-person deletion control | Medium | 4.7 | CWE-693 | A04:2025 | 2.5.5 | Fixed | `853a581` |
 | SEC-006 | Captcha answer space of 18 values (17% blind guess) | Low | 3.7 | CWE-804 | A07:2025 | 2.2.1 | Fixed | `75ace24` |
 | SEC-009 | Syslog MSGID carries attacker-controlled text | Low | 3.1 | CWE-117 | A09:2025 | 16.4.1 | Fixed | `4359b63` |
 | SEC-010 | Password-history table writable by the app role in schema.sql | Low | 3.4 | CWE-732 | A01:2025 | 2.1.10 | Fixed | `f9bada4` |
@@ -47,7 +47,7 @@ installed in this environment — see `security/03-tooling.md` for what was run 
 | SEC-028 | Report-list preview decrypts bound ciphertext with the wrong helper | Info | — | CWE-693 | A04:2025 | 6.2.1 | Observation | — |
 | SEC-029 | CSV export lacks formula-injection escaping | Info | — | CWE-1236 | A03:2025 | 1.2.4 | Observation | — |
 
-Counts: Critical 0 · High 3 (all fixed) · Medium 6 (1 open) · Low 12 (2 accepted) · Info 9.
+Counts: Critical 0 · High 3 (all fixed) · Medium 6 (all fixed) · Low 12 (2 accepted) · Info 9.
 
 ## Top risks for the pentest
 
@@ -56,9 +56,10 @@ Counts: Critical 0 · High 3 (all fixed) · Medium 6 (1 open) · Low 12 (2 accep
    without `HERASAT_DEV_MODE=1`. Now the app connects as `herasat_app` and migrations
    run once as `herasat_migrator`. Retest: connect as the app role and attempt
    `ALTER TABLE audit_logs DISABLE TRIGGER ALL` — expect permission denied.
-2. **Redaction without a second approver** (SEC-018) — one superuser account can erase
-   a case's content and attachments in a single request while the deletion flow asks
-   for two people.
+2. **Redaction approval** (SEC-018, fixed) — with `HERASAT_TWO_PERSON_DELETION=true`,
+   redaction now files a `pending_redactions` request that a different superuser must
+   approve within 24 hours. Retest: request as one superuser, approve as the same user
+   (expect 403), then approve as another (expect success).
 3. **Audit-chain forgery by append** (SEC-001, fixed) — before this engagement, an
    INSERT-only attacker could fabricate audit entries and the verifier reported
    `valid: true`. Retest by inserting a legacy-hashed row after a keyed one.
@@ -252,21 +253,25 @@ Status:       Fixed (661c051)
 ```
 Severity:     Medium
 CVSS:         CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N (4.7)
-CWE:          CWE-693
-OWASP:        A04:2025
+CWE:          CWE-693 (Protection Mechanism Failure)
+OWASP:        A04:2025 Insecure Design
 ASVS 5.0:     2.5.5
-Location:     admin_handlers.go:2917-3033
+Location:     admin_handlers.go:2917-3100, redaction_requests.go, db.go (migration 3)
 Path:         POST /api/admin/report/redact with one superuser session → description,
               reporter identity and every attachment destroyed
 Impact:       The destructive outcome that DeleteReportHandler gates behind a second
-              superuser is reachable in one request, so the control protects an empty
-              case. Audited as REPORT_REDACTION with FIELDS and REASON.
-Confidence:   Confirmed
-Fix plan:     Two-person approval for redaction (see SEC-DECISION-02).
-Blast radius: schema addition + admin UI.
-Verification: after implementation, a single superuser must receive 202 and the
-              content must remain until a second superuser approves.
-Status:       Open — decision required (security/decisions/SEC-DECISION-02.md)
+              superuser was reachable in one request, so the control protected an empty
+              case. Every redaction was audited with fields and reason.
+Fix:          pending_redactions table (additive, reversible migration 3). With
+              HERASAT_TWO_PERSON_DELETION=true the handler files a request and returns
+              202; a different superuser approves within 24 hours, which runs the same
+              redaction body in one transaction. Reject supported; GET
+              /api/admin/report/pending-redactions lists requests. With the flag off,
+              behaviour is unchanged.
+Blast radius: one migration, one new GET route, no change to existing responses when the
+              flag is off.
+Verification: go test . -run 'TestRedaction|TestValidatePendingRedaction' -count=1
+Status:       Fixed (853a581)
 ```
 
 ### SEC-006 — Captcha answer space of 18 values

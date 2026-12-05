@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "admin_handlers.go": {
-    "mtime": 1796452791.30292,
-    "seen": 1796453267.8606656,
-    "ast_hash": "b2bb46db28f354ccb90b93702ddf7ced",
+    "mtime": 1796454019.8737016,
+    "seen": 1796454192.023793,
+    "ast_hash": "c2044e3aeb01de65d4d67b03c779fe24",
     "semantic_hash": ""
   },
   "captcha.go": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "db.go": {
-    "mtime": 1796453738.268367,
-    "seen": 1796453879.054116,
-    "ast_hash": "415879dc9e9bc5571a2198ee4d59d289",
+    "mtime": 1796453962.336686,
+    "seen": 1796454192.025274,
+    "ast_hash": "c6a65710432e965ac355220bff9f048c",
     "semantic_hash": ""
   },
   "go.mod": {
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "main.go": {
-    "mtime": 1796453721.0713124,
-    "seen": 1796453879.0555508,
-    "ast_hash": "fb8e8da4debd3c5ea7cfc1bc803f4236",
+    "mtime": 1796454093.4884489,
+    "seen": 1796454192.0267894,
+    "ast_hash": "6dc47c0e0c58bf46033b34238a0fe668",
     "semantic_hash": ""
   },
   "public_handlers.go": {
@@ -2454,9 +2454,9 @@
     "semantic_hash": ""
   },
   "security/01-attack-surface.md": {
-    "mtime": 1796446579.4996798,
-    "seen": 1796453267.8784616,
-    "ast_hash": "a46568360b9f5117117e8352db57090d",
+    "mtime": 1796454171.1105137,
+    "seen": 1796454192.0460851,
+    "ast_hash": "9e1bd657969c33f45e1c1bef2f175ad5",
     "semantic_hash": ""
   },
   "security/02-threat-model.md": {
@@ -2478,9 +2478,9 @@
     "semantic_hash": ""
   },
   "security/FINDINGS.md": {
-    "mtime": 1796453780.8031745,
-    "seen": 1796453879.0752976,
-    "ast_hash": "207d79bd4c6f5ca8a1ef521e300f599c",
+    "mtime": 1796454133.291932,
+    "seen": 1796454192.0462842,
+    "ast_hash": "ecc261cfbdd9752dfefd68b30c786495",
     "semantic_hash": ""
   },
   "security/PENTEST-READINESS.md": {
@@ -2490,15 +2490,15 @@
     "semantic_hash": ""
   },
   "security/PROGRESS.md": {
-    "mtime": 1796453794.3698509,
-    "seen": 1796453879.0753,
-    "ast_hash": "5576227086ea4520568c0dc255e4603d",
+    "mtime": 1796454133.291932,
+    "seen": 1796454192.04635,
+    "ast_hash": "9b7e5ca467d2e2eb6aa490f449948eee",
     "semantic_hash": ""
   },
   "security/REPORT.md": {
-    "mtime": 1796453857.936302,
-    "seen": 1796453879.0753012,
-    "ast_hash": "1236ecb56c794ca40df749cf2bbd8915",
+    "mtime": 1796454150.2049937,
+    "seen": 1796454192.0463517,
+    "ast_hash": "46ba8a2d59b504ad11085c1e53ae06c4",
     "semantic_hash": ""
   },
   "security/afta/00-scope.md": {
@@ -2520,15 +2520,15 @@
     "semantic_hash": ""
   },
   "security/afta/03-access-control-matrix.md": {
-    "mtime": 1796453085.6506228,
-    "seen": 1796453267.8784716,
-    "ast_hash": "cacc83f240e72232af2280e04033aefd",
+    "mtime": 1796454171.1105137,
+    "seen": 1796454192.0465553,
+    "ast_hash": "6c9f298e6836d4a2e7be7dc356ec68b2",
     "semantic_hash": ""
   },
   "security/afta/04-control-mapping.md": {
-    "mtime": 1796453807.919608,
-    "seen": 1796453879.0755825,
-    "ast_hash": "8fa8ff54c7a02cda76514f784d089a46",
+    "mtime": 1796454150.2059948,
+    "seen": 1796454192.0465567,
+    "ast_hash": "24bc304f526c99647fdcb99ef1e5bdc4",
     "semantic_hash": ""
   },
   "security/afta/05-cryptography.md": {
@@ -2544,9 +2544,9 @@
     "semantic_hash": ""
   },
   "security/afta/07-vulnerability-management.md": {
-    "mtime": 1796453821.423702,
-    "seen": 1796453879.0757215,
-    "ast_hash": "3e71edba4564880e52178349aeb0972e",
+    "mtime": 1796454150.2059948,
+    "seen": 1796454192.046689,
+    "ast_hash": "6307ac72280bebb60b35365244fdb8ae",
     "semantic_hash": ""
   },
   "security/afta/08-secure-sdlc.md": {
@@ -2568,15 +2568,15 @@
     "semantic_hash": ""
   },
   "security/afta/11-residual-risk.md": {
-    "mtime": 1796453821.423702,
-    "seen": 1796453879.0758634,
-    "ast_hash": "a453bcc4e945677dfd8c2104e1fa71b9",
+    "mtime": 1796454150.2059948,
+    "seen": 1796454192.0468876,
+    "ast_hash": "cb469618911bad460df9ccfd4761974e",
     "semantic_hash": ""
   },
   "security/afta/12-test-evidence.md": {
-    "mtime": 1796453821.423702,
-    "seen": 1796453879.0758643,
-    "ast_hash": "516412daefbdf5aaaf045906e387233f",
+    "mtime": 1796454171.1105137,
+    "seen": 1796454192.0468886,
+    "ast_hash": "d387c2d8d2cb36d823ebaf2af2dc1f68",
     "semantic_hash": ""
   },
   "security/baseline/README.md": {
@@ -2592,9 +2592,9 @@
     "semantic_hash": ""
   },
   "security/baseline/flows/contract.md": {
-    "mtime": 1796452999.776476,
-    "seen": 1796453267.8784814,
-    "ast_hash": "06926d9a88b7a1d5f742be8c0e31bad6",
+    "mtime": 1796454171.1105137,
+    "seen": 1796454192.0470238,
+    "ast_hash": "0d9e4e964e2e31858940b46df6213663",
     "semantic_hash": ""
   },
   "security/decisions/SEC-DECISION-01.md": {
@@ -2604,9 +2604,9 @@
     "semantic_hash": ""
   },
   "security/decisions/SEC-DECISION-02.md": {
-    "mtime": 1796452895.9191594,
-    "seen": 1796453267.8784833,
-    "ast_hash": "a89f6bc96482df8e09a438f26a7596ad",
+    "mtime": 1796454150.2049937,
+    "seen": 1796454192.0470927,
+    "ast_hash": "8f4aaa3184c0875eb68800d920ccc9ae",
     "semantic_hash": ""
   },
   "security/evidence/SEC-001/before-after.md": {
@@ -2622,9 +2622,21 @@
     "semantic_hash": ""
   },
   "migration_schema_test.go": {
-    "mtime": 1796453685.9700947,
-    "seen": 1796453879.0558844,
-    "ast_hash": "0c7645844888f9ae4c120da8b57c92e6",
+    "mtime": 1796454044.363093,
+    "seen": 1796454192.0271227,
+    "ast_hash": "7c388d32827e979a8be06ce708ec8b3d",
+    "semantic_hash": ""
+  },
+  "redaction_approval_test.go": {
+    "mtime": 1796454059.4885554,
+    "seen": 1796454192.0278533,
+    "ast_hash": "fa4c087339327cb96255a49d0b7f9611",
+    "semantic_hash": ""
+  },
+  "redaction_requests.go": {
+    "mtime": 1796454093.4365637,
+    "seen": 1796454192.0278547,
+    "ast_hash": "7f01e169b1ae6c138a221155d42532a6",
     "semantic_hash": ""
   }
 }

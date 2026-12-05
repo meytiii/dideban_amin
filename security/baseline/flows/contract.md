@@ -135,3 +135,5 @@ difference. Changes made so far that touch a captured flow:
 | 1 | captcha challenge shows two-digit operands | SEC-006 |
 | 6 | a session that vanishes mid-request now returns 401 instead of continuing | SEC-013 |
 | 6 | revoked sessions now consistently report `session_terminated` | SEC-014 |
+| 7 | redaction returns `202 pending_approval` when `HERASAT_TWO_PERSON_DELETION=true`, and a new `GET /api/admin/report/pending-redactions` exists | SEC-018 |
+| 4-9 | migrations now run only via `herasat migrate`; the server refuses to start on an out-of-date schema | SEC-017 |

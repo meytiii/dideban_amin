@@ -21,7 +21,8 @@ Object access is decided by `canAdminAccessReport` (`admin_handlers.go:144-162`)
 | Forwarding history | all | all | all rows of the report | **own row only** | `buildForwardingHistoryQuery` |
 | Analytics | global | global | own forwarded set | own forwarded set | `GetAnalyticsHandler` |
 | Delete report | yes (two-person if enabled) | no | no | no | `SuperuserAuthMiddleware` + `DeleteReportHandler` |
-| Redact report | yes (single actor — SEC-018) | no | no | no | `SuperuserAuthMiddleware` |
+| Redact report | yes — second superuser approval when `HERASAT_TWO_PERSON_DELETION=true` | no | no | no | `SuperuserAuthMiddleware` + `validatePendingRedaction` |
+| List pending redactions | yes | no | no | no | `GetPendingRedactionsHandler` |
 | Create/update/delete users | yes | no | no | no | `SuperuserAuthMiddleware` |
 | Reset password / disable 2FA / lift lockout | yes | no | no | no | `SuperuserAuthMiddleware` |
 | Active sessions / terminate | yes | no | no | no | `SuperuserAuthMiddleware` |

@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "db.go": {
-    "mtime": 1796452448.9980638,
-    "seen": 1796453267.8608286,
-    "ast_hash": "366a0d469ff201d0449c559d7f66a8f0",
+    "mtime": 1796453738.268367,
+    "seen": 1796453879.054116,
+    "ast_hash": "415879dc9e9bc5571a2198ee4d59d289",
     "semantic_hash": ""
   },
   "go.mod": {
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "main.go": {
-    "mtime": 1796447301.1859002,
-    "seen": 1796453267.8614368,
-    "ast_hash": "41e1cd4aaf8a132ae51564f6b2f01c56",
+    "mtime": 1796453721.0713124,
+    "seen": 1796453879.0555508,
+    "ast_hash": "fb8e8da4debd3c5ea7cfc1bc803f4236",
     "semantic_hash": ""
   },
   "public_handlers.go": {
@@ -876,9 +876,9 @@
     "semantic_hash": ""
   },
   "docker-compose.yml": {
-    "mtime": 1795254922.9189067,
-    "seen": 1795255277.0479162,
-    "ast_hash": "0fdb3998813b912cef6ca97e9e89172b",
+    "mtime": 1796453605.9031374,
+    "seen": 1796453879.0744658,
+    "ast_hash": "931b1cfe4333a0ef9a4a8da35cbe77b7",
     "semantic_hash": ""
   },
   "frontend/admin/svg/bell.svg": {
@@ -2100,9 +2100,9 @@
     "semantic_hash": ""
   },
   "docker/init/03_least_privilege_roles.sh": {
-    "mtime": 1795254896.6802282,
-    "seen": 1795255277.0298543,
-    "ast_hash": "bdbe7a22caf4aee56354ffc8810f6939",
+    "mtime": 1796453650.9384835,
+    "seen": 1796453879.0543182,
+    "ast_hash": "4a340c8348aa3ba5abd07c55e6deff10",
     "semantic_hash": ""
   },
   "admin_auth_handling_test.go": {
@@ -2478,27 +2478,27 @@
     "semantic_hash": ""
   },
   "security/FINDINGS.md": {
-    "mtime": 1796452979.790799,
-    "seen": 1796453267.878465,
-    "ast_hash": "a5fbf37c9c155e3aa019577c4809a138",
+    "mtime": 1796453780.8031745,
+    "seen": 1796453879.0752976,
+    "ast_hash": "207d79bd4c6f5ca8a1ef521e300f599c",
     "semantic_hash": ""
   },
   "security/PENTEST-READINESS.md": {
-    "mtime": 1796453196.3389509,
-    "seen": 1796453267.878466,
-    "ast_hash": "7b9e400116cb8c6aebd3ccce7e23d9e8",
+    "mtime": 1796453840.196549,
+    "seen": 1796453879.0752988,
+    "ast_hash": "7b1c9d9a97bf54a3b88a48ec8fe8029d",
     "semantic_hash": ""
   },
   "security/PROGRESS.md": {
-    "mtime": 1796453209.3031135,
-    "seen": 1796453267.878467,
-    "ast_hash": "8ec59123d9aa04955506b699f666059e",
+    "mtime": 1796453794.3698509,
+    "seen": 1796453879.0753,
+    "ast_hash": "5576227086ea4520568c0dc255e4603d",
     "semantic_hash": ""
   },
   "security/REPORT.md": {
-    "mtime": 1796453231.4547956,
-    "seen": 1796453267.8784678,
-    "ast_hash": "31cb2e52fc6d0a9cb6524c0fa7094dbe",
+    "mtime": 1796453857.936302,
+    "seen": 1796453879.0753012,
+    "ast_hash": "1236ecb56c794ca40df749cf2bbd8915",
     "semantic_hash": ""
   },
   "security/afta/00-scope.md": {
@@ -2526,9 +2526,9 @@
     "semantic_hash": ""
   },
   "security/afta/04-control-mapping.md": {
-    "mtime": 1796453113.9389486,
-    "seen": 1796453267.8784726,
-    "ast_hash": "600278a274d98e98e3b3e933895721c4",
+    "mtime": 1796453807.919608,
+    "seen": 1796453879.0755825,
+    "ast_hash": "8fa8ff54c7a02cda76514f784d089a46",
     "semantic_hash": ""
   },
   "security/afta/05-cryptography.md": {
@@ -2544,15 +2544,15 @@
     "semantic_hash": ""
   },
   "security/afta/07-vulnerability-management.md": {
-    "mtime": 1796453136.3980641,
-    "seen": 1796453267.878475,
-    "ast_hash": "fd21c127a392640f45f012d7f3021f2f",
+    "mtime": 1796453821.423702,
+    "seen": 1796453879.0757215,
+    "ast_hash": "3e71edba4564880e52178349aeb0972e",
     "semantic_hash": ""
   },
   "security/afta/08-secure-sdlc.md": {
-    "mtime": 1796453153.2968972,
-    "seen": 1796453267.8784757,
-    "ast_hash": "7bc2f1849443dfcbe98fa4c51e36120f",
+    "mtime": 1796453821.423702,
+    "seen": 1796453879.0757227,
+    "ast_hash": "c4b776dd5c5a321ccc7b36c746cd4684",
     "semantic_hash": ""
   },
   "security/afta/09-incident-response.md": {
@@ -2568,15 +2568,15 @@
     "semantic_hash": ""
   },
   "security/afta/11-residual-risk.md": {
-    "mtime": 1796453172.576573,
-    "seen": 1796453267.878478,
-    "ast_hash": "e0c32be3208534b92502a7f9c0db34ab",
+    "mtime": 1796453821.423702,
+    "seen": 1796453879.0758634,
+    "ast_hash": "a453bcc4e945677dfd8c2104e1fa71b9",
     "semantic_hash": ""
   },
   "security/afta/12-test-evidence.md": {
-    "mtime": 1796453196.2759032,
-    "seen": 1796453267.878479,
-    "ast_hash": "b391218df7df1ded85d80d1124a3533d",
+    "mtime": 1796453821.423702,
+    "seen": 1796453879.0758643,
+    "ast_hash": "516412daefbdf5aaaf045906e387233f",
     "semantic_hash": ""
   },
   "security/baseline/README.md": {
@@ -2598,9 +2598,9 @@
     "semantic_hash": ""
   },
   "security/decisions/SEC-DECISION-01.md": {
-    "mtime": 1796446816.5683577,
-    "seen": 1796453267.8784823,
-    "ast_hash": "ddaa36b0b8951361270062c798619ddd",
+    "mtime": 1796453807.90317,
+    "seen": 1796453879.076081,
+    "ast_hash": "d552ad8da4ca04c65eacb62489a5da1f",
     "semantic_hash": ""
   },
   "security/decisions/SEC-DECISION-02.md": {
@@ -2619,6 +2619,12 @@
     "mtime": 1796452761.7686858,
     "seen": 1796453267.8784845,
     "ast_hash": "71abdad347bc7c5cc214c884e19acff2",
+    "semantic_hash": ""
+  },
+  "migration_schema_test.go": {
+    "mtime": 1796453685.9700947,
+    "seen": 1796453879.0558844,
+    "ast_hash": "0c7645844888f9ae4c120da8b57c92e6",
     "semantic_hash": ""
   }
 }
