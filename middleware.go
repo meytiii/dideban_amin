@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
+	"time"
 )
 
 func LimitBodyMiddleware(maxBytes int64, next http.HandlerFunc) http.HandlerFunc {
@@ -73,11 +75,41 @@ func NoStoreMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+var (
+	adminIPBlockAuditMu   sync.Mutex
+	adminIPBlockAuditSeen = make(map[string]time.Time)
+)
+
+const maxAdminIPBlockAuditEntries = 5000
+
+func shouldAuditAdminIPBlock(clientIP string, now time.Time) bool {
+	adminIPBlockAuditMu.Lock()
+	defer adminIPBlockAuditMu.Unlock()
+
+	if last, ok := adminIPBlockAuditSeen[clientIP]; ok && now.Sub(last) < time.Minute {
+		return false
+	}
+	if len(adminIPBlockAuditSeen) >= maxAdminIPBlockAuditEntries {
+		for k, t := range adminIPBlockAuditSeen {
+			if now.Sub(t) >= time.Minute {
+				delete(adminIPBlockAuditSeen, k)
+			}
+		}
+		if len(adminIPBlockAuditSeen) >= maxAdminIPBlockAuditEntries {
+			adminIPBlockAuditSeen = make(map[string]time.Time)
+		}
+	}
+	adminIPBlockAuditSeen[clientIP] = now
+	return true
+}
+
 func AdminIPWhitelistMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !isAdminAccessAllowed(r) {
 			clientIPStr := getIP(r)
-			logAudit("UNKNOWN", "SECURITY_ALERT", "ADMIN_IP_WHITELIST_BLOCKED:"+clientIPStr, nil, clientIPStr)
+			if shouldAuditAdminIPBlock(clientIPStr, time.Now()) {
+				logAudit("UNKNOWN", "SECURITY_ALERT", "ADMIN_IP_WHITELIST_BLOCKED:"+clientIPStr, nil, clientIPStr)
+			}
 			if strings.HasPrefix(r.URL.Path, "/api/") {
 				writeAuthJSONError(w, http.StatusForbidden, "ip_not_allowed", "دسترسی به بخش مدیریت از این آدرس شبکه مجاز نمی‌باشد.")
 				return
