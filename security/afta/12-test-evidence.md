@@ -54,6 +54,14 @@ engagement (2026-12-05).
 | `TestValidatePendingRedaction` | `redaction_approval_test.go` | SEC-018 |
 | `TestRedactionFlagsAreCarriedThrough` | `redaction_approval_test.go` | SEC-018 |
 
+## Frontend change (no automated harness)
+
+The redaction approval screen (`337b804`) has no JS test runner in this repository. It was
+checked with `node --check frontend/admin/js/admin.js`, an HTML tag-balance parse of
+`frontend/admin/index.html`, and a manual contract check that the endpoint path, request
+body (`action`, `pending_id`) and response keys match `GetPendingRedactionsHandler` and
+`PendingRedactionItem`. Exercise it on staging with two superuser accounts.
+
 ## Captured proofs (no unit test possible)
 
 | Finding | Path |

@@ -143,7 +143,8 @@ no session), 9–10 (login endpoints — CIDR+rate limit only).
 | Element | Location | Notes |
 |---|---|---|
 | Public forms | `frontend/public/index.html` | report submit, tracking, follow-up; captcha |
-| Admin shell | `frontend/admin/index.html` (286 KB, static markup) | all views pre-rendered; JS toggles |
+| Admin shell | `frontend/admin/index.html` (static markup) | all views pre-rendered; JS toggles |
+| Advanced panel tabs | users, audit, sessions, system, pending redactions (`#adv-view-redactions`) | redaction tab lists `pending_redactions` and posts approve/reject |
 | JS bundles | `frontend/public/js/app.js` (149 KB), `frontend/admin/js/admin.js` (611 KB), `confirm.js`, `tatweel.js`, `preloader.js` | local only, no CDN, no SRI needed |
 | `fetch` calls | `app.js`, `admin.js` | send `X-CSRF-Token`, `credentials: same-origin` |
 | Inline scripts | 1 JSON-LD block (`public/index.html:38`); all executable JS is external | compatible with `script-src 'self'` |

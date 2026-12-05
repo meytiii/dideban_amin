@@ -25,7 +25,7 @@ installed in this environment — see `security/03-tooling.md` for what was run 
 | SEC-003 | Startup rewrites the WORM trigger function as the app role | Medium | 5.0 | CWE-693 | A08:2025 | 16.3.3 | Fixed | `a0d5625` |
 | SEC-007 | Every blocked admin request wrote an audit row (amplification) | Medium | 5.0 | CWE-770 | A04:2025 | 16.4.2 | Fixed | `83d7361` |
 | SEC-008 | Unbounded lockout map and `admin_login_attempts` growth | Medium | 5.0 | CWE-770 | A04:2025 | 2.2.1 | Fixed | `661c051` |
-| SEC-018 | Redaction bypasses the two-person deletion control | Medium | 4.7 | CWE-693 | A04:2025 | 2.5.5 | Fixed | `853a581` |
+| SEC-018 | Redaction bypasses the two-person deletion control | Medium | 4.7 | CWE-693 | A04:2025 | 2.5.5 | Fixed | `853a581`, `337b804` |
 | SEC-006 | Captcha answer space of 18 values (17% blind guess) | Low | 3.7 | CWE-804 | A07:2025 | 2.2.1 | Fixed | `75ace24` |
 | SEC-009 | Syslog MSGID carries attacker-controlled text | Low | 3.1 | CWE-117 | A09:2025 | 16.4.1 | Fixed | `4359b63` |
 | SEC-010 | Password-history table writable by the app role in schema.sql | Low | 3.4 | CWE-732 | A01:2025 | 2.1.10 | Fixed | `f9bada4` |
@@ -271,7 +271,7 @@ Fix:          pending_redactions table (additive, reversible migration 3). With
 Blast radius: one migration, one new GET route, no change to existing responses when the
               flag is off.
 Verification: go test . -run 'TestRedaction|TestValidatePendingRedaction' -count=1
-Status:       Fixed (853a581)
+Status:       Fixed (853a581); approval screen in 337b804
 ```
 
 ### SEC-006 — Captcha answer space of 18 values

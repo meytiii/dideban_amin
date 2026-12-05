@@ -101,7 +101,7 @@ Full register with CWE, ASVS, CVSS, path, evidence and status: `security/FINDING
 | SEC-015 | DOCX export limited to four concurrent subprocesses | unit case |
 | SEC-016 | Re-encryption skips paths outside `./secure_uploads` | build/vet + shared predicate |
 | SEC-017 | Server runs no DDL and verifies `schema_migrations`; `herasat migrate` uses the migrator role; compose runs migrations once and connects the app as `herasat_app`; migrator owns the tables | 4 unit cases (`TestRequiredMigration*`, `TestInitSQL*`, `TestServerStartup*`) |
-| SEC-018 | `pending_redactions` (migration 3) plus request/approve/reject flow; a different superuser must approve within 24 hours; listing endpoint added | 4 unit cases (`TestRedaction*`, `TestValidatePendingRedaction`) |
+| SEC-018 | `pending_redactions` (migration 3) plus request/approve/reject flow; a different superuser must approve within 24 hours; listing endpoint and admin approval screen added | 4 unit cases (`TestRedaction*`, `TestValidatePendingRedaction`); frontend checked by syntax, tag-balance and contract checks |
 
 Each commit message carries the vulnerability, root cause, fix, behaviour statement,
 verification and references.

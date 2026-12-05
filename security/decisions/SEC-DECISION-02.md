@@ -1,6 +1,6 @@
 # SEC-DECISION-02 — Two-person approval for redaction
 
-Status: **Approved — Option B implemented in `853a581`**
+Status: **Approved — Option B implemented in `853a581`; approval screen in `337b804`**
 Raised: 2026-12-05
 Affects: `admin_handlers.go` (`RedactReportHandler`), `schema.sql`, admin frontend
 
@@ -89,8 +89,14 @@ The option text said "JSONB column for the flags". Explicit boolean columns plus
 `BIGINT[]` were used instead: they are queryable, typed, and avoid a JSON parser in the
 approval path. The behaviour is the same.
 
-## UI note
+## UI
 
-The admin panel has no redaction screen today (the endpoint is API-only), so no UI was
-changed. If one is added, it must handle the `202 pending_approval` response and offer
-the approval list; the API is ready for it.
+The approval screen ships in `337b804`: a fifth tab in the advanced panel ("صف تأیید
+پاک‌سازی") lists pending requests with requester, scope chips, reason and request time.
+Approve and reject both confirm first; the requester's own row shows a waiting badge
+instead of buttons, mirroring the server rule. The screen is reachable only inside the
+advanced panel, which the panel already hides for non-superusers.
+
+Approval failures now return JSON (`redaction_self_approval`, `redaction_expired`,
+`redaction_not_pending`, `redaction_not_found`) with Persian messages, so the toast shows
+the actual reason rather than a generic error.

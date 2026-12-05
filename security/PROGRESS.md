@@ -21,7 +21,7 @@ Updated after every commit. Head of remediation: see `git log --oneline`.
 | SEC-015 | Low | Fixed | `6b862fd` | — |
 | SEC-016 | Low | Fixed | `cf83ac4` | — |
 | SEC-017 | High | Fixed | `734bd0d` | — |
-| SEC-018 | Medium | Fixed | `853a581` | — |
+| SEC-018 | Medium | Fixed | `853a581`, `337b804` | — |
 | SEC-019 | Low | Accepted risk | — | owner acknowledgement |
 | SEC-020 | Low | Accepted risk | — | owner acknowledgement |
 | SEC-021–029 | Info | Recorded | — | product/ops backlog |
@@ -48,6 +48,7 @@ ed7e226 fix(sec): SEC-012 cap stored upload filename
 cf83ac4 fix(sec): SEC-016 contain re-encryption paths
 734bd0d fix(sec): SEC-017 split migration from app role
 853a581 fix(sec): SEC-018 require second approver for redaction
+337b804 feat(sec): SEC-018 add redaction approval screen
 ```
 
 ## Gate status
