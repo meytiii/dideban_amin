@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -13,6 +14,8 @@ func ReencryptDatabase(db *sql.DB) (int, error) {
 	if db == nil {
 		return 0, fmt.Errorf("database connection is nil")
 	}
+
+	absUploadDir, _ := filepath.Abs("./secure_uploads")
 
 	keyRingMu.RLock()
 	currentKID := activeKeyID
@@ -192,7 +195,7 @@ func ReencryptDatabase(db *sql.DB) (int, error) {
 				}
 			}
 
-			if realPath != "" {
+			if realPath != "" && isWithinDirectory(absUploadDir, realPath) {
 				if fileData, err := os.ReadFile(realPath); err == nil {
 					if !bytes.HasPrefix(fileData, []byte("HENC\x03")) {
 						if decBlob, err := DecryptFileBytes(fileData); err == nil {
