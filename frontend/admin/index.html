@@ -1448,6 +1448,13 @@
                     </svg>
                     <span>وضعیت و سلامت سامانه</span>
                 </button>
+                <button type="button" class="adv-subnav-btn" data-target="adv-view-redactions">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="M9 12h6"></path>
+                    </svg>
+                    <span>صف تأیید پاک‌سازی</span>
+                </button>
             </div>
 
             <div id="adv-view-users" class="adv-subview active">
@@ -1904,6 +1911,61 @@
                             <li><span>تعداد کل لاگ‌های بازرسی:</span> <strong id="sys-total-logs">...</strong></li>
                         </ul>
                     </div>
+                </div>
+            </div>
+            <div id="adv-view-redactions" class="adv-subview" style="display: none;">
+                <div class="adv-toolbar">
+                    <div class="adv-stats-pills">
+                        <div class="adv-pill">در انتظار تأیید: <strong id="adv-redact-total" class="text-amber">۰</strong>
+                        </div>
+                        <div class="adv-pill">قدیمی‌ترین درخواست: <strong id="adv-redact-oldest" class="text-cyan">—</strong>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-refresh-pending-redactions" class="btn-action btn-secondary"
+                        style="font-size: 13px;">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15">
+                            </path>
+                        </svg>
+                        <span>بروزرسانی صف تأیید</span>
+                    </button>
+                </div>
+
+                <div class="icon-alert icon-alert-warning" role="note">
+                    <span class="icon-alert-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 9v4"></path>
+                            <path d="M12 17h.01"></path>
+                            <path
+                                d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                            </path>
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="icon-alert-title">پاک‌سازی پرونده دو مرحله‌ای انجام می‌شود</p>
+                        <p class="icon-alert-desc">درخواست‌های این صف را فقط مدیر ارشد دیگری می‌تواند تأیید کند؛
+                            درخواست‌کننده حق تأیید ندارد. هر درخواست ۲۴ ساعت اعتبار دارد و پس از آن خودبه‌خود منقضی
+                            می‌شود.</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive" style="margin-top: 15px;">
+                    <table class="adv-table">
+                        <thead>
+                            <tr>
+                                <th>شناسه درخواست</th>
+                                <th>پرونده</th>
+                                <th>درخواست‌دهنده</th>
+                                <th>دامنه پاک‌سازی</th>
+                                <th>دلیل ثبت‌شده</th>
+                                <th>زمان درخواست</th>
+                                <th>تصمیم</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adv-redactions-tbody"></tbody>
+                    </table>
                 </div>
             </div>
         </section>

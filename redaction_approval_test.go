@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -45,15 +46,24 @@ func TestValidatePendingRedaction(t *testing.T) {
 	if err := validatePendingRedaction("pending", "requester", "approver", now.Add(-time.Minute), now); err != nil {
 		t.Fatalf("a fresh request by another superuser must be approvable: %v", err)
 	}
-	if err := validatePendingRedaction("pending", "same_user", "same_user", now.Add(-time.Minute), now); err == nil {
-		t.Fatal("the requester must not approve their own redaction")
+	err := validatePendingRedaction("pending", "same_user", "same_user", now.Add(-time.Minute), now)
+	var approvalErr *redactionApprovalError
+	if !errors.As(err, &approvalErr) || approvalErr.Code != "redaction_self_approval" {
+		t.Fatalf("self-approval must be rejected with redaction_self_approval, got %v", err)
 	}
-	if err := validatePendingRedaction("pending", "requester", "approver", now.Add(-25*time.Hour), now); err == nil {
-		t.Fatal("a request older than 24 hours must be rejected")
+	if approvalErr.Message == "" {
+		t.Fatal("rejection must carry a message the UI can display")
 	}
+
+	err = validatePendingRedaction("pending", "requester", "approver", now.Add(-25*time.Hour), now)
+	if !errors.As(err, &approvalErr) || approvalErr.Code != "redaction_expired" {
+		t.Fatalf("a request older than 24 hours must be rejected with redaction_expired, got %v", err)
+	}
+
 	for _, status := range []string{"approved", "rejected", "expired", ""} {
-		if err := validatePendingRedaction(status, "requester", "approver", now, now); err == nil {
-			t.Fatalf("status %q must not be approvable", status)
+		err := validatePendingRedaction(status, "requester", "approver", now, now)
+		if !errors.As(err, &approvalErr) || approvalErr.Code != "redaction_not_pending" {
+			t.Fatalf("status %q must be rejected with redaction_not_pending, got %v", status, err)
 		}
 	}
 }

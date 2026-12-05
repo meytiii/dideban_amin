@@ -8263,6 +8263,154 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.getElementById('btn-refresh-pending-redactions')?.addEventListener('click', fetchPendingRedactions);
+
+    document.getElementById('adv-redactions-tbody')?.addEventListener('click', (event) => {
+        const trigger = event.target.closest('button[data-action]');
+        if (!trigger) return;
+        const pendingId = Number(trigger.getAttribute('data-id'));
+        if (!pendingId) return;
+        if (trigger.getAttribute('data-action') === 'approve-redaction') {
+            decideRedaction(pendingId, 'approve');
+        } else if (trigger.getAttribute('data-action') === 'reject-redaction') {
+            decideRedaction(pendingId, 'reject');
+        }
+    });
+
+    let pendingRedactionItems = [];
+
+    function renderRedactionsSkeleton(count = 4) {
+        const tbody = document.getElementById('adv-redactions-tbody');
+        if (!tbody) return;
+        let html = '';
+        for (let i = 0; i < count; i++) {
+            html += `<tr class="skeleton-tr" aria-hidden="true">
+                <td><div class="skeleton-shimmer" style="width:60px;height:18px;border-radius:4px;"></div></td>
+                <td><div class="skeleton-shimmer" style="width:48px;height:18px;border-radius:4px;"></div></td>
+                <td><div class="skeleton-shimmer" style="width:90px;height:18px;border-radius:4px;"></div></td>
+                <td><div class="skeleton-shimmer" style="width:130px;height:18px;border-radius:4px;"></div></td>
+                <td><div class="skeleton-shimmer" style="width:150px;height:18px;border-radius:4px;"></div></td>
+                <td><div class="skeleton-shimmer" style="width:100px;height:18px;border-radius:4px;"></div></td>
+                <td><div class="skeleton-shimmer" style="width:72px;height:26px;border-radius:6px;"></div></td>
+            </tr>`;
+        }
+        tbody.innerHTML = html;
+    }
+
+    function redactionScopeBadges(item) {
+        const chips = [];
+        if (item.redact_name) chips.push('نام گزارش‌دهنده');
+        if (item.redact_phone) chips.push('شماره تماس');
+        if (item.redact_description) chips.push('متن گزارش');
+        const fileCount = Array.isArray(item.redact_file_ids) ? item.redact_file_ids.length : 0;
+        if (fileCount > 0) chips.push(`پیوست (${toPersianNum(fileCount)} فایل)`);
+        if (chips.length === 0) {
+            return '<span class="badge-2 badge-2-secondary"><span class="badge-2-dot" aria-hidden="true"></span><span>دامنه‌ای انتخاب نشده</span></span>';
+        }
+        return chips.map(label => `<span class="badge-2 badge-2-info"><span class="badge-2-dot" aria-hidden="true"></span><span>${escapeHTML(label)}</span></span>`).join(' ');
+    }
+
+    function renderRedactionsTable(items) {
+        const tbody = document.getElementById('adv-redactions-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (!items || items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--text-muted);">صف تأیید خالی است؛ در ۲۴ ساعت گذشته درخواست پاک‌سازی ثبت نشده.</td></tr>';
+            return;
+        }
+
+        const viewer = currentAdmin && currentAdmin.username ? currentAdmin.username : '';
+        let html = '';
+        items.forEach(item => {
+            const isRequester = item.requested_by === viewer;
+            const actions = isRequester
+                ? '<span class="badge-2 badge-2-secondary" data-tooltip="درخواست‌کننده نمی‌تواند تأییدکننده باشد"><span>در انتظار مدیر دیگر</span></span>'
+                : `<button type="button" class="btn-action btn-danger btn-icon-only" data-action="approve-redaction" data-id="${item.id}" data-tooltip="تأیید و اجرای پاک‌سازی" aria-label="تأیید و اجرای پاک‌سازی">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 12 2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+                    </button>
+                    <button type="button" class="btn-action btn-secondary btn-icon-only" data-action="reject-redaction" data-id="${item.id}" data-tooltip="رد درخواست پاک‌سازی" aria-label="رد درخواست پاک‌سازی">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                    </button>`;
+
+            html += `<tr>
+                <td><span class="redaction-id">#${toPersianNum(item.id)}</span></td>
+                <td><span class="redaction-report">پرونده ${toPersianNum(item.report_id)}</span></td>
+                <td>${escapeHTML(item.requested_by || '—')}</td>
+                <td>${redactionScopeBadges(item)}</td>
+                <td><span class="redaction-reason">${escapeHTML(item.reason || 'بدون توضیح')}</span></td>
+                <td><span class="redaction-time">${escapeHTML(formatJalaliDateTime(item.requested_at))}</span></td>
+                <td><div class="redaction-actions">${actions}</div></td>
+            </tr>`;
+        });
+        tbody.innerHTML = html;
+    }
+
+    async function fetchPendingRedactions() {
+        const tbody = document.getElementById('adv-redactions-tbody');
+        if (!tbody) return;
+        renderRedactionsSkeleton(4);
+
+        try {
+            const res = await adminFetch('/api/admin/report/pending-redactions');
+            if (res.status === 403) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--color-danger);">دسترسی به صف تأیید پاک‌سازی فقط برای مدیر ارشد سامانه مجاز است.</td></tr>';
+                return;
+            }
+            if (!res.ok) throw new Error('دریافت صف تأیید پاک‌سازی انجام نشد');
+
+            pendingRedactionItems = await res.json();
+            renderRedactionsTable(pendingRedactionItems);
+
+            const totalEl = document.getElementById('adv-redact-total');
+            if (totalEl) totalEl.textContent = toPersianNum(pendingRedactionItems.length);
+
+            const oldestEl = document.getElementById('adv-redact-oldest');
+            if (oldestEl) {
+                oldestEl.textContent = pendingRedactionItems.length > 0
+                    ? formatJalaliDateTime(pendingRedactionItems[0].requested_at)
+                    : '—';
+            }
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--color-danger);">خطا: ${escapeHTML(e.message)}</td></tr>`;
+        }
+    }
+
+    async function decideRedaction(pendingId, decision) {
+        const approving = decision === 'approve';
+        const confirmed = await showConfirmDialog({
+            title: approving ? 'تأیید پاک‌سازی پرونده' : 'رد درخواست پاک‌سازی',
+            description: approving
+                ? 'با تأیید شما، بخش‌های انتخاب‌شده این پرونده برای همیشه پاک می‌شوند و بازیابی امکان‌پذیر نیست. این تصمیم در زنجیره حسابرسی ثبت می‌شود.'
+                : 'درخواست پاک‌سازی رد می‌شود و محتوای پرونده دست‌نخورده می‌ماند. این تصمیم در زنجیره حسابرسی ثبت می‌شود.',
+            confirmText: approving ? 'تأیید و اجرای پاک‌سازی' : 'رد درخواست',
+            cancelText: 'انصراف',
+            variant: approving ? 'danger' : 'warning',
+            iconType: 'shield-alert'
+        });
+        if (!confirmed) return;
+
+        try {
+            const res = await adminFetch('/api/admin/report/redact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: decision, pending_id: pendingId })
+            });
+            if (!res.ok) {
+                let message = approving ? 'تأیید درخواست پاک‌سازی انجام نشد' : 'رد درخواست پاک‌سازی انجام نشد';
+                try {
+                    const err = await res.json();
+                    if (err && err.message) message = err.message;
+                } catch (_) { }
+                throw new Error(message);
+            }
+            showToast(approving ? 'پاک‌سازی پرونده با تأیید شما اجرا شد' : 'درخواست پاک‌سازی رد شد', 3200, 'success');
+            fetchPendingRedactions();
+        } catch (e) {
+            showToast(e.message || 'خطا در ثبت تصمیم پاک‌سازی', 4000, 'error');
+        }
+    }
+
     function loadAdvSubView(targetId) {
         document.querySelectorAll('.adv-subview').forEach(v => {
             if (v.id === targetId) {
@@ -8285,6 +8433,9 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (targetId === 'adv-view-system') {
             renderSystemStatusSkeleton();
             fetchSystemStatus();
+        } else if (targetId === 'adv-view-redactions') {
+            renderRedactionsSkeleton(4);
+            fetchPendingRedactions();
         }
     }
 

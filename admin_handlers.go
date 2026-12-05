@@ -2938,15 +2938,24 @@ func redactionMode(twoPerson bool, action string) (string, error) {
 	return "", errors.New("unknown redaction action")
 }
 
+type redactionApprovalError struct {
+	Code    string
+	Message string
+}
+
+func (e *redactionApprovalError) Error() string {
+	return e.Message
+}
+
 func validatePendingRedaction(status, requestedBy, approver string, requestedAt, now time.Time) error {
 	if status != "pending" {
-		return errors.New("redaction request is not pending")
+		return &redactionApprovalError{Code: "redaction_not_pending", Message: "این درخواست دیگر در انتظار تأیید نیست."}
 	}
 	if requestedBy == approver {
-		return errors.New("redaction must be approved by a different superuser")
+		return &redactionApprovalError{Code: "redaction_self_approval", Message: "درخواست پاک‌سازی باید توسط مدیر ارشد دیگری تأیید شود؛ درخواست‌کننده حق تأیید ندارد."}
 	}
 	if now.Sub(requestedAt) > 24*time.Hour {
-		return errors.New("redaction request has expired")
+		return &redactionApprovalError{Code: "redaction_expired", Message: "مهلت ۲۴ ساعته این درخواست به پایان رسیده است؛ درخواست تازه‌ای ثبت کنید."}
 	}
 	return nil
 }
@@ -3050,16 +3059,16 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 
 	if mode == "reject" {
 		if req.PendingID <= 0 {
-			http.Error(w, "شناسه درخواست نامعتبر است", http.StatusBadRequest)
+			writeAuthJSONError(w, http.StatusBadRequest, "bad_request", "شناسه درخواست نامعتبر است")
 			return
 		}
 		res, err := DB.Exec("UPDATE pending_redactions SET status = 'rejected', approved_by = $1, approved_at = NOW() WHERE id = $2 AND status = 'pending'", admin.Username, req.PendingID)
 		if err != nil {
-			http.Error(w, "خطای پایگاه داده", http.StatusInternalServerError)
+			writeAuthJSONError(w, http.StatusInternalServerError, "server_error", "خطای پایگاه داده")
 			return
 		}
 		if rowsAff, _ := res.RowsAffected(); rowsAff == 0 {
-			http.Error(w, "درخواست پاک‌سازی در انتظار تأیید یافت نشد", http.StatusBadRequest)
+			writeAuthJSONError(w, http.StatusBadRequest, "redaction_not_pending", "درخواست پاک‌سازی در انتظار تأیید یافت نشد")
 			return
 		}
 		_ = logAuditWithDetail(admin.Username, admin.Title, "REJECT_REPORT_REDACTION", nil, clientIP, fmt.Sprintf("PENDING_ID:%d", req.PendingID))
@@ -3070,7 +3079,7 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 
 	if mode == "approve" {
 		if req.PendingID <= 0 {
-			http.Error(w, "شناسه درخواست نامعتبر است", http.StatusBadRequest)
+			writeAuthJSONError(w, http.StatusBadRequest, "bad_request", "شناسه درخواست نامعتبر است")
 			return
 		}
 		var pendingID, reportID int64
@@ -3084,11 +3093,16 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 			&pendingID, &reportID, &requestedBy, &status, &requestedAt, &reason,
 			&flags.Name, &flags.Phone, &flags.Description, pq.Array(&flags.FileIDs))
 		if err != nil {
-			http.Error(w, "درخواست پاک‌سازی معتبر در انتظار بررسی یافت نشد", http.StatusBadRequest)
+			writeAuthJSONError(w, http.StatusBadRequest, "redaction_not_found", "درخواست پاک‌سازی معتبر در انتظار بررسی یافت نشد")
 			return
 		}
 		if err := validatePendingRedaction(status, requestedBy, admin.Username, requestedAt, time.Now()); err != nil {
-			http.Error(w, "تأیید درخواست پاک‌سازی مجاز نیست: "+err.Error(), http.StatusForbidden)
+			code := "redaction_forbidden"
+			var approvalErr *redactionApprovalError
+			if errors.As(err, &approvalErr) {
+				code = approvalErr.Code
+			}
+			writeAuthJSONError(w, http.StatusForbidden, code, err.Error())
 			return
 		}
 
