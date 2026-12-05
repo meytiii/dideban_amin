@@ -359,7 +359,7 @@ func main() {
 	mux.HandleFunc("POST /api/admin/2fa/setup", AdminAuthMiddleware(CSRFMiddleware(Setup2FAHandler)))
 	mux.HandleFunc("POST /api/admin/2fa/enable", AdminAuthMiddleware(CSRFMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(Enable2FAHandler))))))
 	mux.HandleFunc("POST /api/admin/2fa/disable", AdminAuthMiddleware(CSRFMiddleware(RateLimitMiddleware(loginLimiter, LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(Disable2FAHandler))))))
-	mux.HandleFunc("POST /api/admin/logout", AdminIPWhitelistMiddleware(CSRFMiddleware(NoStoreMiddleware(LogoutHandler))))
+	mux.HandleFunc("POST /api/admin/logout", AdminIPWhitelistMiddleware(RateLimitMiddleware(loginLimiter, CSRFMiddleware(NoStoreMiddleware(LogoutHandler)))))
 	mux.HandleFunc("GET /api/admin/me", AdminAuthMiddleware(GetCurrentAdminHandler))
 	mux.HandleFunc("POST /api/admin/toggle-read", AdminAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(ToggleReadStatusHandler)))))
 	mux.HandleFunc("POST /api/admin/respond", AdminAuthMiddleware(CSRFMiddleware(LimitBodyMiddleware(maxJSONBodyBytes, RequireJSONMiddleware(RespondToReportHandler)))))

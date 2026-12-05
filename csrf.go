@@ -16,6 +16,32 @@ var (
 	csrfAuditThrottle = make(map[string]time.Time)
 )
 
+const maxCSRFAuditThrottleEntries = 10000
+
+func pruneCSRFAuditThrottleLocked(now time.Time) {
+	for k, t := range csrfAuditThrottle {
+		if now.Sub(t) >= time.Minute {
+			delete(csrfAuditThrottle, k)
+		}
+	}
+	for len(csrfAuditThrottle) >= maxCSRFAuditThrottleEntries {
+		var oldestKey string
+		var oldestAt time.Time
+		first := true
+		for k, t := range csrfAuditThrottle {
+			if first || t.Before(oldestAt) {
+				oldestKey = k
+				oldestAt = t
+				first = false
+			}
+		}
+		if first {
+			return
+		}
+		delete(csrfAuditThrottle, oldestKey)
+	}
+}
+
 func logThrottledCSRFAudit(r *http.Request, alertType string) {
 	clientIP := getIP(r)
 	username := "UNKNOWN"
@@ -27,8 +53,6 @@ func logThrottledCSRFAudit(r *http.Request, alertType string) {
 		if s, ok := Sessions.Get(c.Value); ok && s.Username != "" {
 			username = s.Username
 			sessionKey = username + ":" + clientIP
-		} else {
-			sessionKey = hashToken(c.Value) + ":" + clientIP
 		}
 	}
 
@@ -43,12 +67,8 @@ func logThrottledCSRFAudit(r *http.Request, alertType string) {
 		return
 	}
 	csrfAuditThrottle[key] = now
-	if len(csrfAuditThrottle) > 10000 {
-		for k, t := range csrfAuditThrottle {
-			if now.Sub(t) >= time.Minute {
-				delete(csrfAuditThrottle, k)
-			}
-		}
+	if len(csrfAuditThrottle) >= maxCSRFAuditThrottleEntries {
+		pruneCSRFAuditThrottleLocked(now)
 	}
 	csrfAuditMu.Unlock()
 
