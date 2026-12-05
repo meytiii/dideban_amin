@@ -163,6 +163,41 @@ type AuditVerificationResult struct {
 	BrokenRowID   int64   `json:"broken_row_id,omitempty"`
 }
 
+type auditEntryVerdict struct {
+	Keyed  bool
+	Legacy bool
+}
+
+func classifyAuditEntry(prevHash, username, title, action, ip, detail, storedHash string, targetID *int64, createdAt time.Time, seenKeyed bool, cutoverID, id int64) (auditEntryVerdict, error) {
+	if storedHash == "" {
+		return auditEntryVerdict{}, errors.New("empty or null entry_hash")
+	}
+
+	createdAtTrunc := createdAt.UTC().Truncate(time.Microsecond)
+	computedHMAC := computeAuditHash(prevHash, username, title, action, targetID, ip, detail, createdAtTrunc)
+	if computedHMAC == storedHash {
+		return auditEntryVerdict{Keyed: true}, nil
+	}
+
+	fallbackHMAC := computeAuditHash(prevHash, username, title, action, targetID, ip, detail, createdAt)
+	if fallbackHMAC == storedHash {
+		return auditEntryVerdict{Keyed: true}, nil
+	}
+
+	legacySHA := computeLegacyAuditHash(prevHash, username, title, action, targetID, ip, createdAt)
+	if legacySHA == storedHash {
+		if seenKeyed {
+			return auditEntryVerdict{}, errors.New("unkeyed legacy audit hash accepted after a keyed entry")
+		}
+		if cutoverID > 0 && id > cutoverID {
+			return auditEntryVerdict{}, fmt.Errorf("audit entry uses unkeyed legacy hash beyond cutover threshold %d", cutoverID)
+		}
+		return auditEntryVerdict{Legacy: true}, nil
+	}
+
+	return auditEntryVerdict{}, fmt.Errorf("audit hash mismatch: computed %s, stored %s", computedHMAC, storedHash)
+}
+
 func isAuditStrict() bool {
 	val := strings.ToLower(strings.TrimSpace(os.Getenv("HERASAT_AUDIT_STRICT")))
 	if val == "false" || val == "0" {
@@ -191,11 +226,16 @@ func VerifyAuditChainDetailed(db *sql.DB) (AuditVerificationResult, error) {
 
 	expectedPrevHash := genesisAuditHash
 	verifiedCount := 0
+	seenKeyed := false
 
 	cutoverIDStr := strings.TrimSpace(os.Getenv("HERASAT_AUDIT_LEGACY_CUTOVER_ID"))
 	var cutoverID int64
 	if cutoverIDStr != "" {
-		cutoverID, _ = strconv.ParseInt(cutoverIDStr, 10, 64)
+		parsedCutover, parseErr := strconv.ParseInt(cutoverIDStr, 10, 64)
+		if parseErr != nil || parsedCutover < 0 {
+			return res, fmt.Errorf("invalid HERASAT_AUDIT_LEGACY_CUTOVER_ID %q: must be a non-negative integer", cutoverIDStr)
+		}
+		cutoverID = parsedCutover
 	}
 
 	for rows.Next() {
@@ -210,12 +250,6 @@ func VerifyAuditChainDetailed(db *sql.DB) (AuditVerificationResult, error) {
 			return res, fmt.Errorf("failed to scan audit row %d: %w", id, err)
 		}
 
-		if entryHash == "" {
-			res.VerifiedCount = verifiedCount
-			res.BrokenRowID = id
-			return res, fmt.Errorf("audit chain integrity failure at id %d: empty or null entry_hash", id)
-		}
-
 		if prevHash != expectedPrevHash {
 			res.VerifiedCount = verifiedCount
 			res.BrokenRowID = id
@@ -228,27 +262,17 @@ func VerifyAuditChainDetailed(db *sql.DB) (AuditVerificationResult, error) {
 			tidPtr = &v
 		}
 
-		createdAtTrunc := createdAt.UTC().Truncate(time.Microsecond)
-		computedHMAC := computeAuditHash(prevHash, username, title, action, tidPtr, ip, detail, createdAtTrunc)
-		if computedHMAC != entryHash {
-			fallbackHMAC := computeAuditHash(prevHash, username, title, action, tidPtr, ip, detail, createdAt)
-			if fallbackHMAC == entryHash {
-				res.FallbackRows = append(res.FallbackRows, id)
-			} else {
-				legacySHA := computeLegacyAuditHash(prevHash, username, title, action, tidPtr, ip, createdAt)
-				if legacySHA == entryHash {
-					if isAuditStrict() && cutoverID > 0 && id > cutoverID {
-						res.VerifiedCount = verifiedCount
-						res.BrokenRowID = id
-						return res, fmt.Errorf("audit entry %d uses unkeyed legacy hash beyond cutover threshold %d", id, cutoverID)
-					}
-					res.FallbackRows = append(res.FallbackRows, id)
-				} else {
-					res.VerifiedCount = verifiedCount
-					res.BrokenRowID = id
-					return res, fmt.Errorf("audit hash mismatch at id %d: computed %s, stored %s", id, computedHMAC, entryHash)
-				}
-			}
+		verdict, verdictErr := classifyAuditEntry(prevHash, username, title, action, ip, detail, entryHash, tidPtr, createdAt, seenKeyed, cutoverID, id)
+		if verdictErr != nil {
+			res.VerifiedCount = verifiedCount
+			res.BrokenRowID = id
+			return res, fmt.Errorf("audit chain integrity failure at id %d: %w", id, verdictErr)
+		}
+		if verdict.Keyed {
+			seenKeyed = true
+		}
+		if verdict.Legacy {
+			res.FallbackRows = append(res.FallbackRows, id)
 		}
 
 		expectedPrevHash = entryHash
