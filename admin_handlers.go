@@ -4002,6 +4002,17 @@ func formatJalaliTime(t time.Time) string {
 	return fmt.Sprintf("%04d/%02d/%02d - %02d:%02d", jy, jm, jd, t.Hour(), t.Minute())
 }
 
+var docxExportLimiter = make(chan struct{}, 4)
+
+func tryAcquireDocxExport() (func(), bool) {
+	select {
+	case docxExportLimiter <- struct{}{}:
+		return func() { <-docxExportLimiter }, true
+	default:
+		return nil, false
+	}
+}
+
 func ExportReportDocxHandler(w http.ResponseWriter, r *http.Request) {
 	admin, ok := adminFromContext(r)
 	if !ok {
@@ -4181,6 +4192,13 @@ func ExportReportDocxHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "محیط اجرایی پایتون در سرور یافت نشد.", http.StatusServiceUnavailable)
 		return
 	}
+
+	releaseDocx, acquired := tryAcquireDocxExport()
+	if !acquired {
+		http.Error(w, "سامانه در حال تولید فایل‌های متعدد است. لطفاً چند لحظه بعد مجدداً تلاش فرمایید.", http.StatusServiceUnavailable)
+		return
+	}
+	defer releaseDocx()
 
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
