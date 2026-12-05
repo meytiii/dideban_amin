@@ -259,6 +259,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'herasat_app') THEN
         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO herasat_app;
         REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM herasat_app;
+        REVOKE UPDATE, DELETE, TRUNCATE ON admin_password_history FROM herasat_app;
         GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO herasat_app;
     END IF;
 END $$;
