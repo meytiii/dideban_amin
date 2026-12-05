@@ -60,7 +60,12 @@ func AdminAuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		Sessions.UpdateActivity(cookie.Value)
-		session, _ = Sessions.Get(cookie.Value)
+		refreshed, refreshReason, refreshedOK := Sessions.GetWithReason(cookie.Value)
+		if !refreshedOK {
+			writeAuthJSONError(w, http.StatusUnauthorized, "session_expired", "نشست کاری شما به پایان رسیده است. لطفاً دوباره وارد شوید.", map[string]any{"reason": refreshReason})
+			return
+		}
+		session = refreshed
 
 		http.SetCookie(w, &http.Cookie{
 			Name:     "herasat_admin_session",
