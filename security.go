@@ -897,14 +897,48 @@ type AccountLockoutManager struct {
 	accounts map[string]*cachedAccountFailure
 }
 
+const maxLockoutCacheEntries = 20000
+
 func NewAccountLockoutManager(db *sql.DB) *AccountLockoutManager {
-	return &AccountLockoutManager{
+	alm := &AccountLockoutManager{
 		db:       db,
 		accounts: make(map[string]*cachedAccountFailure),
 	}
+	go func() {
+		ticker := time.NewTicker(30 * time.Minute)
+		for range ticker.C {
+			alm.mu.Lock()
+			database := alm.db
+			now := time.Now()
+			for k, v := range alm.accounts {
+				if now.Sub(v.cachedAt) > 15*time.Minute {
+					delete(alm.accounts, k)
+				}
+			}
+			alm.mu.Unlock()
+			if database != nil {
+				_, _ = database.Exec(`DELETE FROM admin_login_attempts WHERE updated_at < NOW() - INTERVAL '24 hours'`)
+			}
+		}
+	}()
+	return alm
 }
 
 var Lockouts = NewAccountLockoutManager(nil)
+
+func (alm *AccountLockoutManager) capCacheLocked(now time.Time) {
+	if len(alm.accounts) < maxLockoutCacheEntries {
+		return
+	}
+	for k, v := range alm.accounts {
+		if now.Sub(v.cachedAt) > 15*time.Minute {
+			delete(alm.accounts, k)
+		}
+	}
+	if len(alm.accounts) >= maxLockoutCacheEntries {
+		alm.accounts = make(map[string]*cachedAccountFailure)
+	}
+}
 
 func (alm *AccountLockoutManager) init(db *sql.DB) {
 	alm.initOnce.Do(func() {
@@ -1000,6 +1034,7 @@ func (alm *AccountLockoutManager) IsLocked(username string, ip ...string) (bool,
 			}
 
 			alm.mu.Lock()
+			alm.capCacheLocked(now)
 			alm.accounts[key] = &cachedAccountFailure{
 				consecutiveFailures: failures,
 				lockedUntil:         lTime,
@@ -1072,6 +1107,7 @@ func (alm *AccountLockoutManager) RecordFailure(username string, ip ...string) (
 			justLocked = (failures == 5)
 
 			alm.mu.Lock()
+			alm.capCacheLocked(now)
 			alm.accounts[key] = &cachedAccountFailure{
 				consecutiveFailures: failures,
 				lockedUntil:         lTime,
@@ -1088,6 +1124,7 @@ func (alm *AccountLockoutManager) RecordFailure(username string, ip ...string) (
 
 	info, exists := alm.accounts[key]
 	if !exists || now.Sub(info.cachedAt) > 15*time.Minute {
+		alm.capCacheLocked(now)
 		info = &cachedAccountFailure{cachedAt: now, consecutiveFailures: 1}
 		alm.accounts[key] = info
 	} else {
