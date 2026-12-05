@@ -378,10 +378,10 @@ func (sm *SessionManager) GetKickedReason(token string) (string, bool) {
 		var createdAt time.Time
 		err := db.QueryRow(`SELECT reason, created_at FROM admin_session_kicks WHERE token_hash = $1`, tokenHash).Scan(&reason, &createdAt)
 		if err == nil && reason != "" {
-			_, _ = db.Exec(`DELETE FROM admin_session_kicks WHERE token_hash = $1`, tokenHash)
 			if time.Since(createdAt) <= 24*time.Hour {
 				return reason, true
 			}
+			_, _ = db.Exec(`DELETE FROM admin_session_kicks WHERE token_hash = $1`, tokenHash)
 		}
 	}
 
@@ -390,7 +390,9 @@ func (sm *SessionManager) GetKickedReason(token string) (string, bool) {
 
 	reason, exists := sm.kickedTokens[token]
 	if exists {
-		delete(sm.kickedTokens, token)
+		if len(sm.kickedTokens) > 5000 {
+			sm.kickedTokens = make(map[string]string)
+		}
 		return reason, true
 	}
 	return "", false
