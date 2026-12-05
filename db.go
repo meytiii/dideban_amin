@@ -16,7 +16,7 @@ import (
 
 var DB *sql.DB
 
-func InitDB(connStr string) {
+func openDatabase(connStr string) *sql.DB {
 	if strings.Contains(strings.ToLower(connStr), "sslmode=disable") {
 		if os.Getenv("HERASAT_DEV_MODE") != "1" && os.Getenv("HERASAT_DB_ALLOW_INSECURE_LOCAL") != "true" && flag.Lookup("test.v") == nil {
 			log.Fatal("FATAL: PostgreSQL sslmode=disable is forbidden in production. Use sslmode=require or set HERASAT_DB_ALLOW_INSECURE_LOCAL=true for local network setups.")
@@ -41,8 +41,10 @@ func InitDB(connStr string) {
 	}
 
 	log.Println("Successfully initialized native PostgreSQL connection pool.")
+	return DB
+}
 
-	runMigrations()
+func initDBServices() {
 	_ = migrateTrackingCodes(DB)
 	bootstrapInitialAdmin(DB)
 
@@ -66,24 +68,70 @@ func InitDB(connStr string) {
 	}
 }
 
+func InitDBServer(connStr string) {
+	openDatabase(connStr)
+	if err := VerifySchemaCurrent(DB); err != nil {
+		log.Fatalf("Database schema is not current: %v. Run `herasat migrate` with HERASAT_MIGRATOR_DB_CONN before starting the server.", err)
+	}
+	initDBServices()
+}
+
+func InitDBMigrate(connStr string) {
+	openDatabase(connStr)
+	runMigrations()
+	if err := VerifySchemaCurrent(DB); err != nil {
+		log.Fatalf("Database schema is still not current after migration: %v", err)
+	}
+}
+
+func requiredMigrationVersions() []int {
+	versions := make([]int, 0, len(schemaMigrations()))
+	for _, m := range schemaMigrations() {
+		versions = append(versions, m.version)
+	}
+	return versions
+}
+
+func missingMigrationVersions(present map[int]bool) []int {
+	var missing []int
+	for _, v := range requiredMigrationVersions() {
+		if !present[v] {
+			missing = append(missing, v)
+		}
+	}
+	return missing
+}
+
+func VerifySchemaCurrent(db *sql.DB) error {
+	present := make(map[int]bool)
+	rows, err := db.Query("SELECT version FROM schema_migrations")
+	if err != nil {
+		return fmt.Errorf("schema_migrations is unreadable: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var v int
+		if err := rows.Scan(&v); err == nil {
+			present[v] = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("schema_migrations read failed: %w", err)
+	}
+	if missing := missingMigrationVersions(present); len(missing) > 0 {
+		return fmt.Errorf("missing migration versions %v", missing)
+	}
+	return nil
+}
+
 type schemaMigration struct {
 	version int
 	name    string
 	sql     string
 }
 
-func runMigrations() {
-	if _, err := DB.Exec(`
-		CREATE TABLE IF NOT EXISTS schema_migrations (
-			version INT PRIMARY KEY,
-			name VARCHAR(255) NOT NULL,
-			applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-		);
-	`); err != nil {
-		log.Fatalf("Failed to initialize schema_migrations: %v", err)
-	}
-
-	migrations := []schemaMigration{
+func schemaMigrations() []schemaMigration {
+	return []schemaMigration{
 		{
 			version: 1,
 			name:    "initial_schema_and_extensions",
@@ -98,8 +146,20 @@ func runMigrations() {
 			`,
 		},
 	}
+}
 
-	for _, m := range migrations {
+func runMigrations() {
+	if _, err := DB.Exec(`
+		CREATE TABLE IF NOT EXISTS schema_migrations (
+			version INT PRIMARY KEY,
+			name VARCHAR(255) NOT NULL,
+			applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);
+	`); err != nil {
+		log.Fatalf("Failed to initialize schema_migrations: %v", err)
+	}
+
+	for _, m := range schemaMigrations() {
 		var exists bool
 		err := DB.QueryRow("SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)", m.version).Scan(&exists)
 		if err != nil {
@@ -626,6 +686,9 @@ const immutableAuditLogsSQL = `
 	`
 
 func enforceImmutableAuditLogs() {
+	if err := VerifyWORMTriggers(DB); err == nil {
+		return
+	}
 	if _, err := DB.Exec(immutableAuditLogsSQL); err != nil {
 		log.Printf("Notice: Immutable audit log trigger status: %v", err)
 	} else {

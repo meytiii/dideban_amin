@@ -1,4 +1,21 @@
 services:
+  migrate:
+    build: .
+    container_name: herasat_migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HERASAT_MIGRATOR_DB_CONN: postgres://herasat_migrator:${HERASAT_MIGRATOR_DB_PASSWORD:?err}@postgres:5432/herasat_db?sslmode=disable
+      HERASAT_DB_ALLOW_INSECURE_LOCAL: "true"
+    command: ["migrate"]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    cap_drop:
+      - ALL
+
   app:
     build: .
     container_name: herasat_app
@@ -6,10 +23,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       clamav:
         condition: service_started
     environment:
-      HERASAT_DB_CONN: postgres://herasat_user:${HERASAT_DB_PASSWORD:?err}@postgres:5432/herasat_db?sslmode=disable
+      HERASAT_DB_CONN: postgres://herasat_app:${HERASAT_APP_DB_PASSWORD:?err}@postgres:5432/herasat_db?sslmode=disable
       HERASAT_DB_ALLOW_INSECURE_LOCAL: "true"
       HERASAT_BIND_ADDR: 0.0.0.0:8080
       HERASAT_PORT: 8080
@@ -45,8 +64,8 @@ services:
       POSTGRES_DB: herasat_db
       POSTGRES_USER: herasat_user
       POSTGRES_PASSWORD: ${HERASAT_DB_PASSWORD:?err}
-      HERASAT_APP_DB_PASSWORD: ${HERASAT_DB_PASSWORD:?err}
-      HERASAT_MIGRATOR_DB_PASSWORD: ${HERASAT_DB_PASSWORD:?err}
+      HERASAT_APP_DB_PASSWORD: ${HERASAT_APP_DB_PASSWORD:?err}
+      HERASAT_MIGRATOR_DB_PASSWORD: ${HERASAT_MIGRATOR_DB_PASSWORD:?err}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

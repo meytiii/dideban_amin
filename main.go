@@ -198,6 +198,16 @@ func main() {
 
 	if len(os.Args) > 1 {
 		subcmd := os.Args[1]
+		if subcmd == "migrate" {
+			migratorConn := strings.TrimSpace(os.Getenv("HERASAT_MIGRATOR_DB_CONN"))
+			if migratorConn == "" {
+				migratorConn = getDBConnStr()
+			}
+			InitDBMigrate(migratorConn)
+			defer DB.Close()
+			fmt.Println("Database migrations applied; schema is current.")
+			return
+		}
 		switch subcmd {
 		case "backup", "restore", "reencrypt":
 			aesMasterKey := strings.TrimSpace(os.Getenv("HERASAT_AES_KEY"))
@@ -211,8 +221,23 @@ func main() {
 			if err := RunCryptographicSelfTests(); err != nil {
 				log.Fatalf("Cryptographic self-tests failed: %v", err)
 			}
-			dbConnStr := getDBConnStr()
-			InitDB(dbConnStr)
+			if subcmd == "restore" {
+				if len(os.Args) < 3 {
+					log.Fatalf("Usage: herasat restore <backup_file_path>")
+				}
+				restoreConn := strings.TrimSpace(os.Getenv("HERASAT_MIGRATOR_DB_CONN"))
+				if restoreConn == "" {
+					restoreConn = getDBConnStr()
+				}
+				openDatabase(restoreConn)
+				defer DB.Close()
+				if err := RestoreBackup(os.Args[2], DB); err != nil {
+					log.Fatalf("Restore failed: %v", err)
+				}
+				fmt.Println("Restore completed successfully.")
+				return
+			}
+			InitDBServer(getDBConnStr())
 			defer DB.Close()
 			if subcmd == "backup" {
 				targetPath := ""
@@ -224,15 +249,6 @@ func main() {
 					log.Fatalf("Backup failed: %v", err)
 				}
 				fmt.Printf("Backup completed successfully: %s\n", dest)
-				return
-			} else if subcmd == "restore" {
-				if len(os.Args) < 3 {
-					log.Fatalf("Usage: herasat restore <backup_file_path>")
-				}
-				if err := RestoreBackup(os.Args[2], DB); err != nil {
-					log.Fatalf("Restore failed: %v", err)
-				}
-				fmt.Println("Restore completed successfully.")
 				return
 			} else if subcmd == "reencrypt" {
 				count, err := ReencryptDatabase(DB)
@@ -307,7 +323,7 @@ func main() {
 	}
 
 	dbConnStr := getDBConnStr()
-	InitDB(dbConnStr)
+	InitDBServer(dbConnStr)
 	defer DB.Close()
 
 	if err := VerifyAuditChainOnStartup(DB); err != nil {

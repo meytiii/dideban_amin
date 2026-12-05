@@ -37,4 +37,20 @@ REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM PUBLIC;
 REVOKE UPDATE, DELETE, TRUNCATE ON admin_password_history FROM herasat_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO herasat_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO herasat_app;
+
+DO $$
+DECLARE r record;
+BEGIN
+    FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+        EXECUTE format('ALTER TABLE public.%I OWNER TO herasat_migrator', r.tablename);
+    END LOOP;
+    FOR r IN SELECT sequence_name FROM information_schema.sequences WHERE sequence_schema = 'public' LOOP
+        EXECUTE format('ALTER SEQUENCE public.%I OWNER TO herasat_migrator', r.sequence_name);
+    END LOOP;
+END $$;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO herasat_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO herasat_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM herasat_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON admin_password_history FROM herasat_app;
 EOSQL

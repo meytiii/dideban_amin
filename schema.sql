@@ -252,6 +252,18 @@ EXECUTE FUNCTION prevent_audit_log_modification();
 
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM PUBLIC;
 
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO schema_migrations (version, name) VALUES
+    (1, 'initial_schema_and_extensions'),
+    (2, 'unique_tracking_hash_index')
+ON CONFLICT (version) DO NOTHING;
+
+
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'herasat_app') THEN
@@ -261,3 +273,4 @@ BEGIN
         GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO herasat_app;
     END IF;
 END $$;
+
