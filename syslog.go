@@ -218,7 +218,24 @@ func (s *SyslogShipper) formatRFC5424(msg SyslogMessage) string {
 	}
 
 	return fmt.Sprintf("<%d>1 %s %s herasat %s %s %s %s",
-		priVal, ts, s.hostname, s.pid, msg.Action, sd, cleanDetail)
+		priVal, ts, s.hostname, s.pid, sanitizeSyslogMsgID(msg.Action), sd, cleanDetail)
+}
+
+func sanitizeSyslogMsgID(action string) string {
+	var b strings.Builder
+	for _, r := range action {
+		if r < 33 || r > 126 {
+			continue
+		}
+		b.WriteRune(r)
+		if b.Len() >= 32 {
+			break
+		}
+	}
+	if b.Len() == 0 {
+		return "-"
+	}
+	return b.String()
 }
 
 func sanitizeSyslogParam(input string) string {
