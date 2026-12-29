@@ -7,7 +7,7 @@
     <title>سامانه دیده‌بان امین - پنل مدیریت حراست همدان</title>
     <link rel="preload" href="./fonts/IRANYekan-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="./fonts/IRANYekan-Bold.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/admin.css?v=20261229_iranyekan_v1">
+    <link rel="stylesheet" href="css/admin.css?v=20261229_refresh_button_v2">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16x16.png">
@@ -415,14 +415,18 @@
                                 <strong class="notif-title">اعلان‌ها و رویدادها</strong>
                                 <span class="notif-unread-tag" id="notifUnreadTag">۰ جدید</span>
                             </div>
-                            <button type="button" id="btnMarkAllNotifsRead" class="btn-mark-all-read"
-                                data-tooltip="علامت‌گذاری همه به عنوان خوانده شده">
-                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
-                                    stroke-width="2.5">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                <span>خواندن همه</span>
-                            </button>
+                            <div class="notif-header-actions">
+                                <button type="button" id="btn-refresh-notifications" class="refresh-btn refresh-btn--compact"
+                                    data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
+                                <button type="button" id="btnMarkAllNotifsRead" class="btn-mark-all-read"
+                                    data-tooltip="علامت‌گذاری همه به عنوان خوانده شده">
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+                                        stroke-width="2.5">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                    <span>خواندن همه</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="notif-dropdown-body" id="notifListContainer">
 
@@ -739,14 +743,8 @@
                                     stroke-linecap="round" stroke-opacity="0.8" />
                             </svg>
                         </button>
-                        <button type="button" id="refreshReportsBtn" class="btn-refresh-list btn-icon-only"
-                            data-tooltip="بروزرسانی و دریافت آخرین گزارش‌ها" aria-label="بروزرسانی و دریافت آخرین گزارش‌ها">
-                            <svg class="refresh-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
-                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <path
-                                    d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                            </svg>
-                        </button>
+                        <button type="button" id="refreshReportsBtn" class="refresh-btn"
+                            data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
                     </div>
                 </div>
 
@@ -1523,15 +1521,19 @@
                         </div>
                     </div>
 
-                    <button type="button" id="btn-open-create-user-modal" class="btn-action btn-submit"
-                        style="font-size: 13.5px; padding: 8px 18px;">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                        <span>افزودن کاربر اداری جدید</span>
-                    </button>
+                    <div class="adv-toolbar-actions">
+                        <button type="button" id="btn-refresh-users" class="refresh-btn"
+                            data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
+                        <button type="button" id="btn-open-create-user-modal" class="btn-action btn-submit"
+                            style="font-size: 13.5px; padding: 8px 18px;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>افزودن کاربر اداری جدید</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div id="adminUsersBulkToolbar" class="bulk-actions-toolbar" style="display: none; margin-top: 14px; margin-bottom: 0;">
@@ -1698,15 +1700,8 @@
                                     </g>
                                 </svg>
                             </button>
-                            <button type="button" id="btn-refresh-audit" class="btn-refresh-list btn-icon-only"
-                                data-tooltip="بروزرسانی لاگ‌های امنیتی" aria-label="بروزرسانی لاگ‌های امنیتی">
-                                <svg class="refresh-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
-                                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path
-                                        d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15">
-                                    </path>
-                                </svg>
-                            </button>
+                            <button type="button" id="btn-refresh-audit" class="refresh-btn"
+                                data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
                         </div>
                     </div>
 
@@ -1806,16 +1801,8 @@
                         <div class="adv-pill">آدرس‌های IP مجزا: <strong id="adv-sess-ips"
                                 class="text-emerald">۰</strong></div>
                     </div>
-                    <button type="button" id="btn-refresh-active-sessions" class="btn-action btn-secondary"
-                        style="font-size: 13px;">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path
-                                d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15">
-                            </path>
-                        </svg>
-                        <span>بروزرسانی نشست‌ها</span>
-                    </button>
+                    <button type="button" id="btn-refresh-active-sessions" class="refresh-btn"
+                        data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
                 </div>
 
                 <div class="table-responsive" style="margin-top: 15px;">
@@ -1844,16 +1831,8 @@
                 <div class="adv-toolbar" style="margin-bottom: 20px;">
                     <span style="font-size: 14px; color: var(--text-muted);">پایش زنده سلامت پایگاه داده، نشست‌های برخط
                         و تله‌متری سامانه:</span>
-                    <button type="button" id="btn-refresh-system-status" class="btn-action btn-secondary"
-                        style="font-size: 13px;">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path
-                                d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15">
-                            </path>
-                        </svg>
-                        <span>بروزرسانی وضعیت</span>
-                    </button>
+                    <button type="button" id="btn-refresh-system-status" class="refresh-btn"
+                        data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
                 </div>
 
                 <div class="sys-status-grid">
@@ -1921,15 +1900,8 @@
                         <div class="adv-pill">قدیمی‌ترین درخواست: <strong id="adv-redact-oldest" class="text-cyan">—</strong>
                         </div>
                     </div>
-                    <button type="button" id="btn-refresh-pending-redactions" class="btn-action btn-secondary"
-                        style="font-size: 13px;">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15">
-                            </path>
-                        </svg>
-                        <span>بروزرسانی صف تأیید</span>
-                    </button>
+                    <button type="button" id="btn-refresh-pending-redactions" class="refresh-btn"
+                        data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
                 </div>
 
                 <div class="icon-alert icon-alert-warning" role="note">
@@ -1977,13 +1949,8 @@
                         تحلیل داده‌های گزارش‌ها</h3>
                     <span class="detail-header-sub">تحلیل آماری دسته‌بندی‌ها، روند زمانی و وضعیت رسیدگی پرونده‌ها</span>
                 </div>
-                <button type="button" id="btnRefreshAnalytics" class="btn-action btn-secondary">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                        <path
-                            d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                    </svg>
-                    <span>بروزرسانی نمودارها</span>
-                </button>
+                <button type="button" id="btnRefreshAnalytics" class="refresh-btn"
+                    data-tooltip="بروزرسانی" aria-label="بروزرسانی"></button>
             </div>
 
             <div id="analytics-skeleton-content" class="d-none" aria-hidden="true">
@@ -3388,7 +3355,8 @@
 
     <script src="js/confirm.js" defer></script>
     <script src="js/tatweel.js" defer></script>
-    <script src="js/admin.js?v=20261229_iranyekan_v1" defer></script>
+    <script src="js/refresh-button.js?v=20261229_refresh_button_v1" defer></script>
+    <script src="js/admin.js?v=20261229_refresh_button_v2" defer></script>
 </body>
 
 </html>

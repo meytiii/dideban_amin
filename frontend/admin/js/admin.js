@@ -3487,26 +3487,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initPasswordStrengthIndicators();
 
-    const refreshReportsBtn = document.getElementById('refreshReportsBtn');
-    if (refreshReportsBtn) {
-        refreshReportsBtn.addEventListener('click', async () => {
-            const icon = refreshReportsBtn.querySelector('.refresh-icon');
-            refreshReportsBtn.disabled = true;
-            if (icon) icon.classList.add('spinning');
-
+    function mountRefreshButton(id, loader, errorMessage = 'خطا در بروزرسانی اطلاعات. ارتباط با سرور برقرار نشد.') {
+        const button = document.getElementById(id);
+        if (!button || !window.AdminRefreshButton) return;
+        window.AdminRefreshButton.mount(button, async () => {
             try {
-                await fetchReports();
-                showToast('لیست گزارش‌ها بروزرسانی شد', 2500, 'success');
+                const ok = await loader();
+                if (ok === false) throw new Error('refresh failed');
             } catch (err) {
-                showToast('خطا در دریافت اطلاعات. ارتباط با سرور برقرار نشد.', 3500, 'error');
-            } finally {
-                setTimeout(() => {
-                    if (icon) icon.classList.remove('spinning');
-                    refreshReportsBtn.disabled = false;
-                }, 400);
+                if (errorMessage && currentAdmin) showToast(errorMessage, 3200, 'error');
+                throw err;
             }
         });
     }
+
+    mountRefreshButton('refreshReportsBtn', async () => {
+        const ok = await fetchReports(true);
+        if (ok === false) return false;
+        showToast('لیست گزارش‌ها بروزرسانی شد', 2500, 'success');
+        return true;
+    });
 
     if (clearFiltersBtn) {
         clearFiltersBtn.addEventListener('click', () => {
@@ -7834,14 +7834,11 @@ document.addEventListener('DOMContentLoaded', () => {
         renderMonthlyChart();
     }
 
-    document.getElementById('btnRefreshAnalytics')?.addEventListener('click', async () => {
-        try {
-            await renderAnalyticsDashboard(true);
-            showToast('نمودارهای آماری بروزرسانی شدند', 2500, 'success');
-        } catch (err) {
-            showToast('خطا در دریافت اطلاعات آماری. ارتباط با سرور برقرار نشد.', 3500, 'error');
-        }
-    });
+    mountRefreshButton('btnRefreshAnalytics', async () => {
+        await renderAnalyticsDashboard(true);
+        showToast('نمودارهای آماری بروزرسانی شدند', 2500, 'success');
+        return true;
+    }, 'خطا در دریافت اطلاعات آماری. ارتباط با سرور برقرار نشد.');
 
     function connectAdminSSE() {
         if (_sseConnection || typeof EventSource === 'undefined') return;
@@ -8281,7 +8278,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    document.getElementById('btn-refresh-pending-redactions')?.addEventListener('click', fetchPendingRedactions);
+    mountRefreshButton('btn-refresh-pending-redactions', fetchPendingRedactions);
 
     document.getElementById('adv-redactions-tbody')?.addEventListener('click', (event) => {
         const trigger = event.target.closest('button[data-action]');
@@ -8373,7 +8370,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await adminFetch('/api/admin/report/pending-redactions');
             if (res.status === 403) {
                 tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--color-danger);">دسترسی به صف تأیید پاک‌سازی فقط برای مدیر ارشد سامانه مجاز است.</td></tr>';
-                return;
+                return false;
             }
             if (!res.ok) throw new Error('دریافت صف تأیید پاک‌سازی انجام نشد');
 
@@ -8389,8 +8386,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? formatJalaliDateTime(pendingRedactionItems[0].requested_at)
                     : '—';
             }
+            return true;
         } catch (e) {
             tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--color-danger);">خطا: ${escapeHTML(e.message)}</td></tr>`;
+            return false;
         }
     }
 
@@ -8582,7 +8581,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await adminFetch('/api/admin/users');
             if (res.status === 403) {
                 tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--color-danger);">دسترسی به بخش مدیریت کاربران محدود به پشتیبانی سامانه است.</td></tr>';
-                return;
+                return false;
             }
             if (!res.ok) throw new Error('خطا در دریافت کاربران');
 
@@ -8595,9 +8594,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (totalEl) totalEl.textContent = toPersianNum(allAdminUsers.length);
             if (activeEl) activeEl.textContent = toPersianNum(allAdminUsers.filter(u => u.is_active).length);
             if (superEl) superEl.textContent = toPersianNum(allAdminUsers.filter(u => u.is_superuser).length);
+            return true;
         } catch (e) {
 
             tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--color-danger);">خطا: ${escapeHTML(e.message)}</td></tr>`;
+            return false;
         }
     }
 
@@ -9893,7 +9894,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const auditFilterAction = document.getElementById('audit-filter-action');
     const auditFilterUser = document.getElementById('audit-filter-user');
     const auditClearFiltersBtn = document.getElementById('audit-clear-filters');
-    const btnRefreshAudit = document.getElementById('btn-refresh-audit');
 
     function populateAuditUsersDropdown(logs) {
         if (!auditFilterUser) return;
@@ -10858,19 +10858,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initUserActionSearchBar();
 
-    btnRefreshAudit?.addEventListener('click', async () => {
-        const icon = btnRefreshAudit.querySelector('.refresh-icon');
-        btnRefreshAudit.disabled = true;
-        if (icon) icon.classList.add('spinning');
-        try {
-            await fetchAuditLogs();
-        } finally {
-            setTimeout(() => {
-                if (icon) icon.classList.remove('spinning');
-                btnRefreshAudit.disabled = false;
-            }, 300);
-        }
-    });
+    mountRefreshButton('btn-refresh-users', fetchAdminUsers);
+    mountRefreshButton('btn-refresh-audit', fetchAuditLogs);
 
     auditFilterSearch?.addEventListener('input', debounce(() => {
         requestAnimationFrame(() => applyAuditFiltersAndPagination(true));
@@ -11016,16 +11005,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await adminFetch('/api/admin/audit-logs');
             if (res.status === 403) {
                 tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--color-danger);">دسترسی به لاگ‌های بازرسی محدود به پشتیبانی سامانه است.</td></tr>';
-                return;
+                return false;
             }
             if (!res.ok) throw new Error('خطا در دریافت لاگ‌ها');
 
             allAuditLogs = await res.json();
             populateAuditUsersDropdown(allAuditLogs);
             applyAuditFiltersAndPagination(true);
+            return true;
         } catch (e) {
 
             tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--color-danger);">خطا: ${escapeHTML(e.message)}</td></tr>`;
+            return false;
         }
     }
 
@@ -11085,14 +11076,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const btnRefreshSys = document.getElementById('btn-refresh-system-status');
-    btnRefreshSys?.addEventListener('click', () => fetchSystemStatus());
+    mountRefreshButton('btn-refresh-system-status', fetchSystemStatus, null);
 
     async function fetchSystemStatus() {
         renderSystemStatusSkeleton();
         try {
             const res = await adminFetch('/api/admin/system-status');
-            if (res.status === 403) return;
+            if (res.status === 403) return false;
             if (!res.ok) throw new Error('خطا در دریافت وضعیت سامانه');
 
             const data = await res.json();
@@ -11122,6 +11112,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (totalLogsEl) totalLogsEl.textContent = toPersianNum(data.total_audit_logs);
 
             showToast('وضعیت سلامت سامانه بروزرسانی شد');
+            return true;
         } catch (e) {
             const ids = [
                 'sys-db-status', 'sys-db-conns', 'sys-db-idle', 'sys-db-inuse',
@@ -11133,11 +11124,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (el && el.querySelector('.skeleton-shimmer')) el.textContent = '---';
             });
             showToast('خطا در دریافت تله‌متری سیستم');
+            return false;
         }
     }
 
-    const btnRefreshSessions = document.getElementById('btn-refresh-active-sessions');
-    btnRefreshSessions?.addEventListener('click', () => fetchActiveSessions());
+    mountRefreshButton('btn-refresh-active-sessions', fetchActiveSessions);
 
     let allActiveSessions = [];
 
@@ -11172,7 +11163,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await adminFetch('/api/admin/sessions');
             if (res.status === 403) {
                 tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--color-danger);">دسترسی به اطلاعات نشست‌ها محدود به پشتیبانی سامانه است.</td></tr>';
-                return;
+                return false;
             }
             if (!res.ok) throw new Error('خطا در دریافت نشست‌های فعال');
 
@@ -11189,9 +11180,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ipsEl) ipsEl.textContent = toPersianNum(uniqueIPs);
 
             showToast('لیست نشست‌های فعال بروزرسانی شد');
+            return true;
         } catch (e) {
 
             tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--color-danger);">خطا: ${escapeHTML(e.message)}</td></tr>`;
+            return false;
         }
     }
 
@@ -11345,15 +11338,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnMarkAllNotifsRead = document.getElementById('btnMarkAllNotifsRead');
 
     async function fetchNotifications() {
-        if (!dashboardSection || dashboardSection.style.display === 'none' || dashboardSection.classList.contains('d-none') || !currentAdmin) return;
+        if (!dashboardSection || dashboardSection.style.display === 'none' || dashboardSection.classList.contains('d-none') || !currentAdmin) return false;
 
         try {
             const res = await adminFetch('/api/admin/notifications');
             if (res.status === 401) {
                 forceLogoutOnConnectionDrop();
-                return;
+                return false;
             }
-            if (!res.ok) return;
+            if (!res.ok) return false;
 
             const data = await res.json();
             allNotifications = data.notifications || [];
@@ -11386,8 +11379,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (notifDropdown && notifDropdown.style.display === 'block') {
                 renderNotificationsList(allNotifications);
             }
+            return true;
         } catch (e) {
             console.error('Failed to fetch notifications', e);
+            return false;
         }
     }
 
@@ -11586,6 +11581,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    mountRefreshButton('btn-refresh-notifications', fetchNotifications);
 
     if (btnMarkAllNotifsRead) {
         btnMarkAllNotifsRead.addEventListener('click', async (e) => {
