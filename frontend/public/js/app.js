@@ -2940,7 +2940,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (pauseTimer) clearTimeout(pauseTimer);
             pauseTimer = setTimeout(() => {
                 restartVideo();
-            }, 2000);
+            }, 500);
         });
 
         document.addEventListener('visibilitychange', () => {
