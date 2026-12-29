@@ -1994,8 +1994,18 @@ button {
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 50%;
     border-top-color: #ffffff;
-    animation: spin 0.7s linear infinite;
+    animation: btnSpinnerRotate 0.7s linear infinite, btnSpinnerIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
     display: inline-block;
+    flex-shrink: 0;
+}
+
+@keyframes btnSpinnerRotate {
+    to { rotate: 360deg; }
+}
+
+@keyframes btnSpinnerIn {
+    from { opacity: 0; transform: translateX(-6px) scale(0.6); }
+    to { opacity: 1; transform: none; }
 }
 
 @keyframes spin {
@@ -10154,7 +10164,7 @@ a.admin-file-card-item:hover {
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
-    min-width: 112px;
+    min-width: 0;
     text-align: right;
 }
 
@@ -10229,5 +10239,106 @@ a.admin-file-card-item:hover {
     }
     .refresh-btn.is-updated .refresh-btn-check-path {
         stroke-dashoffset: 0;
+    }
+}
+
+.filter-group-auto {
+    gap: 14px;
+}
+
+.adv-toolbar-actions {
+    gap: 14px;
+}
+
+.analytics-header {
+    gap: 16px;
+}
+
+.btn-action.is-loading {
+    cursor: default;
+}
+
+.btn-action.is-loading > svg,
+.btn-action.is-loading > .send-icon-wrapper {
+    display: none;
+}
+
+.delete-anim {
+    position: relative;
+    overflow: hidden;
+}
+
+.delete-anim.is-gulping > svg {
+    animation: deleteGulp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes deleteGulp {
+    0% { transform: rotate(0deg) scale(1); opacity: 1; }
+    35% { transform: rotate(-14deg) scale(0.92); opacity: 1; }
+    65% { transform: rotate(10deg) scale(0.82); opacity: 1; }
+    100% { transform: rotate(0deg) scale(0.5); opacity: 0; }
+}
+
+.delete-anim.is-deleting > svg {
+    opacity: 0;
+    transform: scale(0.4);
+}
+
+.delete-anim.is-deleting::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: btnSpinnerRotate 0.7s linear infinite;
+}
+
+.delete-anim.is-deleted {
+    border-color: rgba(16, 185, 129, 0.55) !important;
+}
+
+.delete-anim.is-deleted::after {
+    content: "";
+    inset: 5px;
+    border: 2px solid rgba(16, 185, 129, 0.8);
+    border-radius: 50%;
+    animation: none;
+}
+
+tr.row-deleting {
+    animation: rowDeleteOut 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    pointer-events: none;
+}
+
+@keyframes rowDeleteOut {
+    to { opacity: 0; transform: translateX(-14px); }
+}
+
+.toast-action-btn {
+    align-self: flex-start;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    background: rgba(59, 130, 246, 0.14);
+    color: #93c5fd;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.toast-action-btn:hover {
+    background: rgba(59, 130, 246, 0.28);
+    color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .delete-anim.is-gulping > svg,
+    .delete-anim.is-deleting::after,
+    tr.row-deleting {
+        animation: none !important;
     }
 }

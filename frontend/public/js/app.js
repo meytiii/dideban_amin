@@ -1462,10 +1462,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const spinner = btn.querySelector('.btn-spinner');
 
         btn.disabled = isLoading;
+        btn.classList.toggle('is-loading', isLoading);
         if (isLoading) {
-            if (btnText) btnText.textContent = 'در حال رمزنگاری و ارسال...';
+            btn.setAttribute('aria-busy', 'true');
             if (spinner) spinner.classList.remove('d-none');
         } else {
+            btn.removeAttribute('aria-busy');
             if (btnText) btnText.textContent = defaultText;
             if (spinner) spinner.classList.add('d-none');
         }

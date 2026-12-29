@@ -774,12 +774,14 @@ document.addEventListener('DOMContentLoaded', () => {
         let description = '';
         let type = 'info';
         let duration = 2800;
+        let action = null;
 
         if (typeof param1 === 'object' && param1 !== null) {
             title = param1.title || '';
             description = param1.description || param1.message || '';
             type = param1.type || param1.variant || 'info';
             duration = typeof param1.duration === 'number' ? param1.duration : 2800;
+            action = param1.action || null;
         } else {
             description = String(param1 || '');
             if (typeof param2 === 'string') {
@@ -816,6 +818,17 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
         toast.querySelector('.toast-title').textContent = title;
         toast.querySelector('.toast-description').textContent = description;
+        if (action && action.label && typeof action.onClick === 'function') {
+            const actionBtn = document.createElement('button');
+            actionBtn.type = 'button';
+            actionBtn.className = 'toast-action-btn';
+            actionBtn.textContent = action.label;
+            actionBtn.addEventListener('click', () => {
+                action.onClick();
+                dismissToast(toast);
+            });
+            toast.querySelector('.toast-content').appendChild(actionBtn);
+        }
         toast.querySelector('.toast-close').addEventListener('click', () => dismissToast(toast));
         toastContainer.appendChild(toast);
         if (duration > 0) {
@@ -1862,7 +1875,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (mfaSubmitBtn) mfaSubmitBtn.disabled = true;
+            window.AdminActionButton?.setLoading(mfaSubmitBtn, true);
             if (mfaMsg) mfaMsg.style.display = 'none';
 
             try {
@@ -1944,7 +1957,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     mfaMsg.style.display = 'block';
                 }
             } finally {
-                if (mfaSubmitBtn) mfaSubmitBtn.disabled = false;
+                window.AdminActionButton?.setLoading(mfaSubmitBtn, false);
             }
         });
     }
@@ -2157,6 +2170,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const pwdInput = document.getElementById('enable_2fa_pwd');
             const pwd = pwdInput ? pwdInput.value : '';
             const statusEl = document.getElementById('enable-2fa-status');
+            const enableBtn = document.getElementById('btn-submit-enable-2fa');
 
             if (!pwd || !pwd.trim()) {
                 triggerPasswordError(pwdInput);
@@ -2178,6 +2192,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            window.AdminActionButton?.setLoading(enableBtn, true);
             try {
                 const res = await adminFetch('/api/admin/2fa/enable', {
                     method: 'POST',
@@ -2215,6 +2230,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     statusEl.className = 'response-box error';
                     statusEl.style.display = 'block';
                 }
+            } finally {
+                window.AdminActionButton?.setLoading(enableBtn, false);
             }
         });
     }
@@ -2243,6 +2260,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const pwd = pwdInput ? pwdInput.value : '';
             const code = document.getElementById('disable_2fa_code').value.trim();
             const statusEl = document.getElementById('disable-2fa-status');
+            const disableBtn = document.getElementById('btn-submit-disable-2fa');
 
             if (!pwd || !pwd.trim()) {
                 triggerPasswordError(pwdInput);
@@ -2264,6 +2282,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            window.AdminActionButton?.setLoading(disableBtn, true);
             try {
                 const res = await adminFetch('/api/admin/2fa/disable', {
                     method: 'POST',
@@ -2301,12 +2320,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     statusEl.className = 'response-box error';
                     statusEl.style.display = 'block';
                 }
+            } finally {
+                window.AdminActionButton?.setLoading(disableBtn, false);
             }
         });
     }
 
     let allReports = [];
     let filteredReports = [];
+    const pendingReportDeletions = new Set();
     let currentPage = 1;
     const itemsPerPage = 25;
     const selectedReportIds = new Set();
@@ -4594,6 +4616,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const ids = Array.from(selectedReportIds);
         if (ids.length === 0) return;
+        const bulkDeleteBtn = document.getElementById('btnBulkDelete');
 
         const countFa = toPersianNum(ids.length);
         const confirmed = await showConfirmDialog({
@@ -4606,6 +4629,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!confirmed) return;
 
+        window.AdminActionButton?.setLoading(bulkDeleteBtn, true);
         try {
             const response = await adminFetch('/api/admin/report/delete', {
                 method: 'POST',
@@ -4625,11 +4649,14 @@ document.addEventListener('DOMContentLoaded', () => {
             await fetchReports().catch(err => { console.error('Reports refresh failed:', err); });
         } catch (err) {
             showToast('خطا در اجرای عملیات حذف گروهی: ' + err.message, 4000, 'error');
+        } finally {
+            window.AdminActionButton?.setLoading(bulkDeleteBtn, false);
         }
     });
 
     document.getElementById('btnBulkMarkRead')?.addEventListener('click', async () => {
         if (selectedReportIds.size === 0) return;
+        const bulkMarkReadBtn = document.getElementById('btnBulkMarkRead');
         const unreadSelected = Array.from(selectedReportIds).filter(id => {
             const rep = allReports.find(r => r.id === id);
             return rep && !rep.is_read;
@@ -4642,6 +4669,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        window.AdminActionButton?.setLoading(bulkMarkReadBtn, true);
         try {
             await Promise.all(unreadSelected.map(id =>
                 adminFetch('/api/admin/toggle-read', {
@@ -4656,6 +4684,8 @@ document.addEventListener('DOMContentLoaded', () => {
             await fetchReports().catch(err => { console.error('Reports refresh failed:', err); });
         } catch (err) {
             showToast('خطا در انجام عملیات گروهی', 3000, 'error');
+        } finally {
+            window.AdminActionButton?.setLoading(bulkMarkReadBtn, false);
         }
     });
 
@@ -4739,7 +4769,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return true;
             }
             lastReportsSignature = newSignature;
-            allReports = fetchedReports;
+            allReports = fetchedReports.filter(r => !pendingReportDeletions.has(r.id));
 
             for (let i = 0; i < allReports.length; i++) {
                 indexReportForSearch(allReports[i]);
@@ -5070,7 +5100,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     } else if (btn.classList.contains('btn-forward-history')) {
                         openForwardHistoryModal(reportId, trackingCode);
                     } else if (btn.classList.contains('btn-delete-report')) {
-                        deleteReportPermanently(reportId, trackingCode);
+                        deleteReportPermanently(reportId, trackingCode, false, btn);
                     }
                     return;
                 }
@@ -5808,6 +5838,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     saveNotesBtn.style.opacity = '';
                     saveNotesBtn.style.cursor = '';
                     saveNotesBtn.onclick = async () => {
+                        window.AdminActionButton?.setLoading(saveNotesBtn, true);
                         try {
                             const notesVal = notesInput ? notesInput.value.trim() : '';
                             const res = await adminFetch('/api/admin/report/internal-notes', {
@@ -5829,6 +5860,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                         } catch (err) {
                             showToast('خطای ارتباط با سرور', 3500, 'error');
+                        } finally {
+                            window.AdminActionButton?.setLoading(saveNotesBtn, false);
                         }
                     };
                 }
@@ -6176,7 +6209,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     deleteReportBtn.classList.remove('d-none');
                     deleteReportBtn.style.setProperty('display', 'inline-flex', 'important');
                     deleteReportBtn.onclick = () => {
-                        deleteReportPermanently(id, data.tracking_code, true);
+                        deleteReportPermanently(id, data.tracking_code, true, deleteReportBtn);
                     };
                 } else {
                     deleteReportBtn.classList.add('d-none');
@@ -6313,7 +6346,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    async function deleteReportPermanently(reportId, trackingCode, isInsideDetail = false) {
+    async function deleteReportPermanently(reportId, trackingCode, isInsideDetail = false, buttonEl = null) {
         if (!currentAdmin || !currentAdmin.is_superuser) {
             showToast('تنها پشتیبانی سامانه مجاز به حذف پرونده می‌باشد.', 3000, 'warning');
             return;
@@ -6329,28 +6362,88 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!confirmed) return;
 
-        try {
-            const response = await adminFetch('/api/admin/report/delete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ report_id: reportId })
-            });
+        const targetBtn = buttonEl || (isInsideDetail ? document.getElementById('btnDeleteReportSuperuser') : null);
+        await window.AdminActionButton?.playDelete(targetBtn);
 
-            if (!response.ok) {
-                const errText = await response.text();
-                throw new Error(errText || 'خطا در حذف پرونده');
-            }
-
-            const data = await response.json();
-            showToast(data.message || 'پرونده با موفقیت حذف گردید', 'success');
-
-            if (isInsideDetail && backBtn) {
-                backBtn.click();
-            }
-            await fetchReports().catch(err => { console.error('Reports refresh failed:', err); });
-        } catch (err) {
-            showToast('خطا در اجرای عملیات حذف: ' + err.message, 4000, 'error');
+        const rowEl = targetBtn?.closest('tr') || reportsBody?.querySelector(`tr[data-report-id="${reportId}"]`);
+        if (rowEl) {
+            rowEl.classList.add('row-deleting');
+            await new Promise(resolve => setTimeout(resolve, 220));
         }
+
+        const savedIndex = allReports.findIndex(r => r.id === reportId);
+        const savedReport = savedIndex >= 0 ? allReports[savedIndex] : null;
+        if (savedIndex >= 0) allReports.splice(savedIndex, 1);
+        pendingReportDeletions.add(reportId);
+        selectedReportIds.delete(reportId);
+        updateKPICards();
+        applyFilters();
+        updateBulkToolbar();
+
+        if (isInsideDetail && backBtn) backBtn.click();
+
+        let undone = false;
+        let committing = false;
+        let deleteTimer = null;
+
+        const restoreReport = () => {
+            if (undone || committing) return;
+            undone = true;
+            clearTimeout(deleteTimer);
+            pendingReportDeletions.delete(reportId);
+            if (savedReport) {
+                if (savedIndex >= 0 && savedIndex <= allReports.length) {
+                    allReports.splice(savedIndex, 0, savedReport);
+                } else {
+                    allReports.unshift(savedReport);
+                }
+            }
+            updateKPICards();
+            applyFilters();
+            showToast('حذف پرونده لغو شد.', 2500, 'info');
+        };
+
+        showToast({
+            title: 'پرونده حذف شد',
+            description: `پرونده [${trackingCode || reportId}] حذف شد.`,
+            type: 'info',
+            duration: 6000,
+            action: { label: 'بازگشت', onClick: restoreReport }
+        });
+
+        deleteTimer = setTimeout(async () => {
+            if (undone) return;
+            committing = true;
+            try {
+                const response = await adminFetch('/api/admin/report/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ report_id: reportId })
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(errText || 'خطا در حذف پرونده');
+                }
+
+                const data = await response.json();
+                pendingReportDeletions.delete(reportId);
+                showToast(data.message || 'پرونده با موفقیت حذف گردید', 'success');
+            } catch (err) {
+                pendingReportDeletions.delete(reportId);
+                undone = true;
+                if (savedReport) {
+                    if (savedIndex >= 0 && savedIndex <= allReports.length) {
+                        allReports.splice(savedIndex, 0, savedReport);
+                    } else {
+                        allReports.unshift(savedReport);
+                    }
+                }
+                updateKPICards();
+                applyFilters();
+                showToast('خطا در اجرای عملیات حذف: ' + err.message, 4000, 'error');
+            }
+        }, 6000);
     }
 
     async function toggleReadStatus(id, shouldRefresh = true) {
@@ -8286,9 +8379,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const pendingId = Number(trigger.getAttribute('data-id'));
         if (!pendingId) return;
         if (trigger.getAttribute('data-action') === 'approve-redaction') {
-            decideRedaction(pendingId, 'approve');
+            decideRedaction(pendingId, 'approve', trigger);
         } else if (trigger.getAttribute('data-action') === 'reject-redaction') {
-            decideRedaction(pendingId, 'reject');
+            decideRedaction(pendingId, 'reject', trigger);
         }
     });
 
@@ -8393,7 +8486,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function decideRedaction(pendingId, decision) {
+    async function decideRedaction(pendingId, decision, buttonEl = null) {
         const approving = decision === 'approve';
         const confirmed = await showConfirmDialog({
             title: approving ? 'تأیید پاک‌سازی پرونده' : 'رد درخواست پاک‌سازی',
@@ -8407,6 +8500,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!confirmed) return;
 
+        window.AdminActionButton?.setLoading(buttonEl, true);
         try {
             const res = await adminFetch('/api/admin/report/redact', {
                 method: 'POST',
@@ -8425,6 +8519,8 @@ document.addEventListener('DOMContentLoaded', () => {
             fetchPendingRedactions();
         } catch (e) {
             showToast(e.message || 'خطا در ثبت تصمیم پاک‌سازی', 4000, 'error');
+        } finally {
+            window.AdminActionButton?.setLoading(buttonEl, false);
         }
     }
 
@@ -8458,6 +8554,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let allAdminUsers = [];
     let filteredAdminUsers = [];
+    const pendingUserDeletions = new Set();
     let adminUserActiveFilterPreset = 'all';
     let adminUsersCurrentPage = 1;
     const adminUsersPageSize = 25;
@@ -8585,7 +8682,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (!res.ok) throw new Error('خطا در دریافت کاربران');
 
-            allAdminUsers = await res.json();
+            allAdminUsers = (await res.json()).filter(u => !pendingUserDeletions.has(u.id));
             applyAdminUsersFilter();
 
             const totalEl = document.getElementById('adv-users-total');
@@ -8752,7 +8849,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    async function executeAdminBulkAction(action, title, description, confirmText = 'تأیید و اعمال گروهی', variant = 'danger', iconType = 'shield-alert') {
+    async function executeAdminBulkAction(action, title, description, confirmText = 'تأیید و اعمال گروهی', variant = 'danger', iconType = 'shield-alert', buttonEl = null) {
         const userIds = Array.from(selectedAdminUserIds);
         if (userIds.length === 0) return;
 
@@ -8774,6 +8871,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!phraseConfirmed) return;
         }
 
+        window.AdminActionButton?.setLoading(buttonEl, true);
         try {
             const res = await adminFetch('/api/admin/users/bulk-action', {
                 method: 'POST',
@@ -8792,31 +8890,33 @@ document.addEventListener('DOMContentLoaded', () => {
             fetchAdminUsers();
         } catch (e) {
             showToast('خطا در برقراری ارتباط با سرور جهت اعمال عملیات گروهی.', 3500, 'error');
+        } finally {
+            window.AdminActionButton?.setLoading(buttonEl, false);
         }
     }
 
-    document.getElementById('btnAdminBulkActivate')?.addEventListener('click', () => {
-        executeAdminBulkAction('activate', 'فعالسازی حساب‌های کاربری', 'آیا از فعال‌سازی مجدد حساب مدیران انتخابی اطمینان دارید؟ دسترسی آنها به پنل برقرار خواهد شد.', 'بله، فعالسازی حساب‌ها', 'primary', 'check-circle');
+    document.getElementById('btnAdminBulkActivate')?.addEventListener('click', (e) => {
+        executeAdminBulkAction('activate', 'فعالسازی حساب‌های کاربری', 'آیا از فعال‌سازی مجدد حساب مدیران انتخابی اطمینان دارید؟ دسترسی آنها به پنل برقرار خواهد شد.', 'بله، فعالسازی حساب‌ها', 'primary', 'check-circle', e.currentTarget);
     });
 
-    document.getElementById('btnAdminBulkDeactivate')?.addEventListener('click', () => {
-        executeAdminBulkAction('deactivate', 'غیرفعالسازی حساب‌های کاربری', 'آیا از غیرفعال‌سازی و مسدودسازی حساب مدیران انتخابی اطمینان دارید؟ تمام نشست‌های فعال آنها فوراً خاتمه خواهد یافت.', 'بله، غیرفعالسازی حساب‌ها', 'danger', 'shield-alert');
+    document.getElementById('btnAdminBulkDeactivate')?.addEventListener('click', (e) => {
+        executeAdminBulkAction('deactivate', 'غیرفعالسازی حساب‌های کاربری', 'آیا از غیرفعال‌سازی و مسدودسازی حساب مدیران انتخابی اطمینان دارید؟ تمام نشست‌های فعال آنها فوراً خاتمه خواهد یافت.', 'بله، غیرفعالسازی حساب‌ها', 'danger', 'shield-alert', e.currentTarget);
     });
 
-    document.getElementById('btnAdminBulkExpirePwd')?.addEventListener('click', () => {
-        executeAdminBulkAction('expire_pwd', 'منقضی کردن اعتبار رمز عبور', 'آیا از منقضی کردن اعتبار رمز عبور مدیران انتخابی اطمینان دارید؟ کاربران در ورود بعدی ملزم به تغییر رمز خواهند بود.', 'بله، منقضی کردن رمزها', 'danger', 'shield-alert');
+    document.getElementById('btnAdminBulkExpirePwd')?.addEventListener('click', (e) => {
+        executeAdminBulkAction('expire_pwd', 'منقضی کردن اعتبار رمز عبور', 'آیا از منقضی کردن اعتبار رمز عبور مدیران انتخابی اطمینان دارید؟ کاربران در ورود بعدی ملزم به تغییر رمز خواهند بود.', 'بله، منقضی کردن رمزها', 'danger', 'shield-alert', e.currentTarget);
     });
 
-    document.getElementById('btnAdminBulkExtendPwd')?.addEventListener('click', () => {
-        executeAdminBulkAction('extend_pwd', 'تمدید اعتبار رمز عبور', 'آیا از رفع وضعیت انقضا و تمدید ۳۰ روزه اعتبار رمز عبور مدیران انتخابی اطمینان دارید؟', 'بله، تمدید اعتبار', 'warning', 'key');
+    document.getElementById('btnAdminBulkExtendPwd')?.addEventListener('click', (e) => {
+        executeAdminBulkAction('extend_pwd', 'تمدید اعتبار رمز عبور', 'آیا از رفع وضعیت انقضا و تمدید ۳۰ روزه اعتبار رمز عبور مدیران انتخابی اطمینان دارید؟', 'بله، تمدید اعتبار', 'warning', 'key', e.currentTarget);
     });
 
-    document.getElementById('btnAdminBulkLiftBan')?.addEventListener('click', () => {
-        executeAdminBulkAction('lift_ban', 'رفع محدودیت و بازنشانی خطاها', 'آیا از رفع قفل موقت ورود و بازنشانی خطاهای تلاش ناموفق برای کاربران انتخابی اطمینان دارید؟', 'بله، رفع محدودیت', 'secondary', 'shield-alert');
+    document.getElementById('btnAdminBulkLiftBan')?.addEventListener('click', (e) => {
+        executeAdminBulkAction('lift_ban', 'رفع محدودیت و بازنشانی خطاها', 'آیا از رفع قفل موقت ورود و بازنشانی خطاهای تلاش ناموفق برای کاربران انتخابی اطمینان دارید؟', 'بله، رفع محدودیت', 'secondary', 'shield-alert', e.currentTarget);
     });
 
-    document.getElementById('btnAdminBulkDelete')?.addEventListener('click', () => {
-        executeAdminBulkAction('delete', 'حذف حساب‌های کاربری', 'آیا از حذف دائم حساب‌های کاربری مدیران انتخابی اطمینان دارید؟ این عملیات غیرقابل بازگشت است.', 'بله، حذف دائم حساب‌ها', 'danger', 'trash');
+    document.getElementById('btnAdminBulkDelete')?.addEventListener('click', (e) => {
+        executeAdminBulkAction('delete', 'حذف حساب‌های کاربری', 'آیا از حذف دائم حساب‌های کاربری مدیران انتخابی اطمینان دارید؟ این عملیات غیرقابل بازگشت است.', 'بله، حذف دائم حساب‌ها', 'danger', 'trash', e.currentTarget);
     });
 
     function renderUsersTable(users) {
@@ -8952,19 +9052,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (action === 'reset-pwd') {
                     openResetPwdModal(b.getAttribute('data-id'), b.getAttribute('data-user'));
                 } else if (action === 'extend-pwd') {
-                    extendUserPassword(b.getAttribute('data-id'), b.getAttribute('data-user'));
+                    extendUserPassword(b.getAttribute('data-id'), b.getAttribute('data-user'), b);
                 } else if (action === 'expire-pwd') {
-                    expireUserPassword(b.getAttribute('data-id'), b.getAttribute('data-user'));
+                    expireUserPassword(b.getAttribute('data-id'), b.getAttribute('data-user'), b);
                 } else if (action === 'lift-ban') {
-                    liftUserLockout(b.getAttribute('data-id'), b.getAttribute('data-user'));
+                    liftUserLockout(b.getAttribute('data-id'), b.getAttribute('data-user'), b);
                 } else if (action === 'delete-user') {
-                    deleteUser(b.getAttribute('data-id'), b.getAttribute('data-user'));
+                    deleteUser(b.getAttribute('data-id'), b.getAttribute('data-user'), b);
                 }
             });
         }
     }
 
-    async function extendUserPassword(userId, username) {
+    async function extendUserPassword(userId, username, buttonEl = null) {
         const confirmed = await showConfirmDialog({
             title: 'حذف انقضا و تمدید مهلت رمز عبور',
             description: `آیا از رفع وضعیت انقضا و تمدید ۳۰ روزه اعتبار رمز عبور حساب کاربری «${escapeHTML(username)}» اطمینان دارید؟ کاربر تا ۳۰ روز آینده ملزم به تغییر رمز نخواهد بود.`,
@@ -8973,6 +9073,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!confirmed) return;
 
+        window.AdminActionButton?.setLoading(buttonEl, true);
         try {
             const res = await adminFetch('/api/admin/users/extend-password', {
                 method: 'POST',
@@ -8988,10 +9089,12 @@ document.addEventListener('DOMContentLoaded', () => {
             fetchAdminUsers();
         } catch (e) {
             showToast('خطا در برقراری ارتباط با سرور جهت تمدید مهلت رمز عبور.', 3000, 'error');
+        } finally {
+            window.AdminActionButton?.setLoading(buttonEl, false);
         }
     }
 
-    async function expireUserPassword(userId, username) {
+    async function expireUserPassword(userId, username, buttonEl = null) {
         const confirmed = await showConfirmDialog({
             title: 'منقضی کردن اعتبار رمز عبور',
             description: `آیا از منقضی کردن اعتبار رمز عبور حساب «${escapeHTML(username)}» اطمینان دارید؟ کاربر در ورود بعدی ملزم به تعیین رمز جدید خواهد شد.`,
@@ -9002,6 +9105,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!confirmed) return;
 
+        window.AdminActionButton?.setLoading(buttonEl, true);
         try {
             const res = await adminFetch('/api/admin/users/expire-password', {
                 method: 'POST',
@@ -9017,10 +9121,12 @@ document.addEventListener('DOMContentLoaded', () => {
             fetchAdminUsers();
         } catch (e) {
             showToast('خطا در برقراری ارتباط با سرور جهت منقضی کردن رمز عبور.', 3000, 'error');
+        } finally {
+            window.AdminActionButton?.setLoading(buttonEl, false);
         }
     }
 
-    async function liftUserLockout(userId, username) {
+    async function liftUserLockout(userId, username, buttonEl = null) {
         const confirmed = await showConfirmDialog({
             title: 'رفع قفل موقت ورود',
             description: `آیا از رفع مسدودی موقت و بازنشانی خطاهای ورود حساب کاربری «${username}» اطمینان دارید؟ پس از این اقدام، کاربر می‌تواند مجدداً وارد سامانه شود.`,
@@ -9029,6 +9135,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!confirmed) return;
 
+        window.AdminActionButton?.setLoading(buttonEl, true);
         try {
             const res = await adminFetch('/api/admin/users/lift-lockout', {
                 method: 'POST',
@@ -9041,10 +9148,12 @@ document.addEventListener('DOMContentLoaded', () => {
             fetchAdminUsers();
         } catch (e) {
             showToast(e.message, 3000, 'error');
+        } finally {
+            window.AdminActionButton?.setLoading(buttonEl, false);
         }
     }
 
-    async function deleteUser(userId, username) {
+    async function deleteUser(userId, username, buttonEl = null) {
         const confirmed = await showConfirmDialog({
             title: 'حذف حساب کاربری مدیر',
             description: `آیا از حذف دائم حساب کاربری «${username}» اطمینان دارید؟ این عملیات غیرقابل بازگشت است و دسترسی کاربر فوراً قطع خواهد شد.`,
@@ -9057,22 +9166,80 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        try {
-            const res = await adminFetch('/api/admin/users/delete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ user_id: parseInt(userId, 10) })
-            });
-            if (res.ok) {
-                showToast(`کاربر "${username}" با موفقیت حذف گردید`);
-                fetchAdminUsers();
-            } else {
-                const err = await res.text();
-                showToast(`خطا: ${err}`);
-            }
-        } catch (e) {
-            showToast('خطای ارتباط با سرور.');
+        const idNum = parseInt(userId, 10);
+        await window.AdminActionButton?.playDelete(buttonEl);
+
+        const rowEl = buttonEl?.closest('tr');
+        if (rowEl) {
+            rowEl.classList.add('row-deleting');
+            await new Promise(resolve => setTimeout(resolve, 220));
         }
+
+        const savedIndex = allAdminUsers.findIndex(u => u.id === idNum);
+        const savedUser = savedIndex >= 0 ? allAdminUsers[savedIndex] : null;
+        if (savedIndex >= 0) allAdminUsers.splice(savedIndex, 1);
+        pendingUserDeletions.add(idNum);
+        selectedAdminUserIds.delete(idNum);
+        updateAdminUsersBulkToolbar();
+        applyAdminUsersFilter();
+
+        let undone = false;
+        let committing = false;
+        let deleteTimer = null;
+
+        const restoreUser = () => {
+            if (undone || committing) return;
+            undone = true;
+            clearTimeout(deleteTimer);
+            pendingUserDeletions.delete(idNum);
+            if (savedUser) {
+                if (savedIndex >= 0 && savedIndex <= allAdminUsers.length) {
+                    allAdminUsers.splice(savedIndex, 0, savedUser);
+                } else {
+                    allAdminUsers.unshift(savedUser);
+                }
+            }
+            applyAdminUsersFilter();
+            showToast('حذف کاربر لغو شد.', 2500, 'info');
+        };
+
+        showToast({
+            title: 'کاربر حذف شد',
+            description: `کاربر «${username}» حذف شد.`,
+            type: 'info',
+            duration: 6000,
+            action: { label: 'بازگشت', onClick: restoreUser }
+        });
+
+        deleteTimer = setTimeout(async () => {
+            if (undone) return;
+            committing = true;
+            try {
+                const res = await adminFetch('/api/admin/users/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: idNum })
+                });
+                if (!res.ok) {
+                    const err = await res.text();
+                    throw new Error(err || 'خطا در حذف کاربر');
+                }
+                pendingUserDeletions.delete(idNum);
+                showToast(`کاربر "${username}" با موفقیت حذف گردید`, 'success');
+            } catch (e) {
+                pendingUserDeletions.delete(idNum);
+                undone = true;
+                if (savedUser) {
+                    if (savedIndex >= 0 && savedIndex <= allAdminUsers.length) {
+                        allAdminUsers.splice(savedIndex, 0, savedUser);
+                    } else {
+                        allAdminUsers.unshift(savedUser);
+                    }
+                }
+                applyAdminUsersFilter();
+                showToast('خطای ارتباط با سرور در حذف کاربر.', 3500, 'error');
+            }
+        }, 6000);
     }
 
     const modalCreateUser = document.getElementById('modal-create-user');
@@ -11271,12 +11438,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!b) return;
                 const token = b.getAttribute('data-token');
                 const username = b.getAttribute('data-user');
-                terminateSession(token, username);
+                terminateSession(token, username, b);
             });
         }
     }
 
-    async function terminateSession(token, username) {
+    async function terminateSession(token, username, buttonEl = null) {
         const confirmed = await showConfirmDialog({
             title: 'قطع دسترسی و خاتمه فوری نشست',
             description: `آیا از قطع دسترسی و خاتمه فوری نشست کاربر «${username}» اطمینان دارید؟ نشست کاربر بلافاصله باطل شده و از سامانه خارج می‌گردد.`,
@@ -11289,6 +11456,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        window.AdminActionButton?.setLoading(buttonEl, true);
         try {
             const res = await adminFetch('/api/admin/sessions/terminate', {
                 method: 'POST',
@@ -11305,6 +11473,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (e) {
             showToast('خطای ارتباط با سرور.');
+        } finally {
+            window.AdminActionButton?.setLoading(buttonEl, false);
         }
     }
 
@@ -11587,6 +11757,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnMarkAllNotifsRead) {
         btnMarkAllNotifsRead.addEventListener('click', async (e) => {
             e.stopPropagation();
+            window.AdminActionButton?.setLoading(btnMarkAllNotifsRead, true);
             try {
                 const res = await adminFetch('/api/admin/notifications/mark-all-read', {
                     method: 'POST',
@@ -11598,6 +11769,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (e) {
                 showToast('خطا در علامت‌گذاری اعلان‌ها');
+            } finally {
+                window.AdminActionButton?.setLoading(btnMarkAllNotifsRead, false);
             }
         });
     }

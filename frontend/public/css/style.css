@@ -1945,8 +1945,18 @@ button:disabled {
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 50%;
     border-top-color: #ffffff;
-    animation: spin 0.7s linear infinite;
+    animation: btnSpinnerRotate 0.7s linear infinite, btnSpinnerIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
     display: inline-block;
+    flex-shrink: 0;
+}
+
+@keyframes btnSpinnerRotate {
+    to { rotate: 360deg; }
+}
+
+@keyframes btnSpinnerIn {
+    from { opacity: 0; transform: translateX(-6px) scale(0.6); }
+    to { opacity: 1; transform: none; }
 }
 
 @keyframes spin {
@@ -6988,3 +6998,6 @@ button:disabled {
     margin-left: 2px;
 }
 
+.btn-send-animated.is-loading .send-icon-wrapper {
+    opacity: 0;
+}

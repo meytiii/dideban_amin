@@ -76,10 +76,20 @@
 
         function setText(text) {
             if (!textEl || textEl.textContent === text) return;
+            const oldWidth = button.getBoundingClientRect().width;
             textEl.textContent = text;
             textEl.classList.remove('is-entering');
             void textEl.offsetWidth;
             textEl.classList.add('is-entering');
+            if (!prefersReducedMotion()) {
+                const newWidth = button.getBoundingClientRect().width;
+                if (Math.abs(newWidth - oldWidth) > 1) {
+                    button.animate(
+                        [{ width: `${oldWidth}px` }, { width: `${newWidth}px` }],
+                        { duration: 260, easing: EASE_OUT }
+                    );
+                }
+            }
         }
 
         function startSpin() {
