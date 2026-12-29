@@ -3317,6 +3317,15 @@ button {
     transition: background var(--transition-fast), transform var(--transition-fast);
 }
 
+#reportsTable tbody tr[data-report-id] {
+    cursor: pointer;
+}
+
+#reportsTable tbody tr[data-report-id] td.bulk-td,
+#reportsTable tbody tr[data-report-id] td:last-child {
+    cursor: default;
+}
+
 #reportsTable tbody tr:hover {
     background: rgba(30, 41, 59, 0.85);
     transform: translateY(-1px);

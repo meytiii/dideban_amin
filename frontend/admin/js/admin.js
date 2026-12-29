@@ -5052,26 +5052,44 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const btn = e.target.closest('button.btn-action');
-                if (!btn) return;
-                e.stopPropagation();
+                if (btn) {
+                    e.stopPropagation();
 
-                const tr = btn.closest('tr');
-                if (!tr) return;
-                const reportId = parseInt(tr.getAttribute('data-report-id'), 10);
-                const trackingCode = tr.getAttribute('data-tracking-code') || '';
+                    const tr = btn.closest('tr');
+                    if (!tr) return;
+                    const reportId = parseInt(tr.getAttribute('data-report-id'), 10);
+                    const trackingCode = tr.getAttribute('data-tracking-code') || '';
+                    if (isNaN(reportId)) return;
+
+                    if (btn.classList.contains('btn-view-report')) {
+                        viewReport(reportId);
+                    } else if (btn.classList.contains('btn-toggle-read')) {
+                        toggleReadStatus(reportId);
+                    } else if (btn.classList.contains('btn-forward-report')) {
+                        openForwardModal(reportId, trackingCode);
+                    } else if (btn.classList.contains('btn-forward-history')) {
+                        openForwardHistoryModal(reportId, trackingCode);
+                    } else if (btn.classList.contains('btn-delete-report')) {
+                        deleteReportPermanently(reportId, trackingCode);
+                    }
+                    return;
+                }
+
+                if (e.target.closest('.bulk-td, input, button, a, label, select, textarea, td:last-child')) {
+                    return;
+                }
+
+                const selection = window.getSelection ? window.getSelection() : null;
+                if (selection && selection.toString().trim().length > 0) {
+                    return;
+                }
+
+                const row = e.target.closest('tr[data-report-id]');
+                if (!row || !reportsBody.contains(row)) return;
+                const reportId = parseInt(row.getAttribute('data-report-id'), 10);
                 if (isNaN(reportId)) return;
 
-                if (btn.classList.contains('btn-view-report')) {
-                    viewReport(reportId);
-                } else if (btn.classList.contains('btn-toggle-read')) {
-                    toggleReadStatus(reportId);
-                } else if (btn.classList.contains('btn-forward-report')) {
-                    openForwardModal(reportId, trackingCode);
-                } else if (btn.classList.contains('btn-forward-history')) {
-                    openForwardHistoryModal(reportId, trackingCode);
-                } else if (btn.classList.contains('btn-delete-report')) {
-                    deleteReportPermanently(reportId, trackingCode);
-                }
+                viewReport(reportId);
             });
         }
 
