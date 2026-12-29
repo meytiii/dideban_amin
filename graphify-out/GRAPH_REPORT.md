@@ -1,16 +1,16 @@
-# Graph Report - Setad_Khabari_HMD  (2026-12-05)
+# Graph Report - Setad_Khabari_HMD  (2026-12-29)
 
 ## Corpus Check
-- 352 files · ~536,395 words
+- 352 files · ~536,444 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3858 nodes · 5508 edges · 264 communities (245 shown, 19 thin omitted)
+- 3858 nodes · 5508 edges · 263 communities (244 shown, 19 thin omitted)
 - Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 625 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `337b804b`
+- Built from commit: `f5b0ba90`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -74,7 +74,6 @@
 - Security Audit Skill
 - Electron Security Guide
 - initAdminCustomSelect
-- populateAnalyticsDOM
 - Contents
 - Manual Update Workflow
 - Output contract & scope
@@ -305,7 +304,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (264 total, 19 thin omitted)
+## Communities (263 total, 19 thin omitted)
 
 ### Community 0 - "Components"
 Cohesion: 0.06
@@ -412,8 +411,8 @@ Cohesion: 0.70
 Nodes (4): deriveKey(), encryptWithKey(), genTrackingCode(), main()
 
 ### Community 26 - "admin.js"
-Cohesion: 0.07
-Nodes (34): broadcastAuthEvent(), cancelMFAStep(), check2FAEnforcementNotice(), checkAdminProfile(), checkHostConnection(), checkMustChangePasswordPolicy(), evaluatePasswordStrength(), forceLogoutOnConnectionDrop() (+26 more)
+Cohesion: 0.06
+Nodes (41): broadcastAuthEvent(), cancelMFAStep(), check2FAEnforcementNotice(), checkAdminProfile(), checkHostConnection(), checkMustChangePasswordPolicy(), evaluatePasswordStrength(), forceLogoutOnConnectionDrop() (+33 more)
 
 ### Community 27 - "OWASP Top 10:2025"
 Cohesion: 0.04
@@ -534,10 +533,6 @@ Nodes (17): Auto-Update Security, Code Signing & Notarization, Critical Security
 ### Community 58 - "initAdminCustomSelect"
 Cohesion: 0.38
 Nodes (6): initAdminCustomFilters(), initAdminCustomSelect(), closeMenu(), openMenu(), toggleMenu(), populateAuditUsersDropdown()
-
-### Community 59 - "populateAnalyticsDOM"
-Cohesion: 0.15
-Nodes (7): populateAnalyticsDOM(), renderAnalyticsDashboard(), renderCategoryPieChart(), renderClassificationPieChart(), renderClientSideAnalytics(), renderMonthlyChart(), renderPrioritiesSegmentedBar()
 
 ### Community 60 - "Contents"
 Cohesion: 0.10
