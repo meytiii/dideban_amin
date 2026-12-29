@@ -423,6 +423,10 @@ func TestRaeesHerasatRolePermissions(t *testing.T) {
 		t.Errorf("raees_herasat must not be flagged as is_superuser")
 	}
 
+	if !hasSuperuserAccess(chiefSession) {
+		t.Errorf("raees_herasat must have superuser-equivalent access")
+	}
+
 	if !canAdminAccessReport(chiefSession, 54321) {
 		t.Errorf("raees_herasat must have full access to any report")
 	}
@@ -432,6 +436,10 @@ func TestRaeesHerasatRolePermissions(t *testing.T) {
 		FullName:    "مدیر ارشد تست",
 		Role:        "superuser",
 		IsSuperuser: true,
+	}
+
+	if !hasSuperuserAccess(superSession) {
+		t.Errorf("superuser must have superuser-equivalent access")
 	}
 
 	if !canAdminAccessReport(superSession, 54321) {
@@ -445,6 +453,10 @@ func TestRaeesHerasatRolePermissions(t *testing.T) {
 		IsSuperuser: false,
 	}
 
+	if hasSuperuserAccess(edareKolSession) {
+		t.Errorf("edare_kol must not have superuser-equivalent access")
+	}
+
 	if canAdminAccessReport(edareKolSession, 54321) {
 		t.Errorf("edare_kol must not access unforwarded report without forwarding record")
 	}
@@ -456,8 +468,49 @@ func TestRaeesHerasatRolePermissions(t *testing.T) {
 		IsSuperuser: false,
 	}
 
+	if hasSuperuserAccess(nmSession) {
+		t.Errorf("navahi_manategh must not have superuser-equivalent access")
+	}
+
 	if canAdminAccessReport(nmSession, 54321) {
 		t.Errorf("navahi_manategh must not access unforwarded report without forwarding record")
+	}
+
+	checkSessions := []struct {
+		name     string
+		session  AdminSession
+		wantCode int
+	}{
+		{"superuser", superSession, http.StatusOK},
+		{"raees_herasat", chiefSession, http.StatusOK},
+		{"edare_kol", edareKolSession, http.StatusForbidden},
+		{"navahi_manategh", nmSession, http.StatusForbidden},
+	}
+	sm := NewSessionManager(nil)
+	origSessions := Sessions
+	Sessions = sm
+	defer func() { Sessions = origSessions }()
+
+	handler := SuperuserAuthMiddleware(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	for _, tc := range checkSessions {
+		token := "tok_" + tc.name
+		sess := tc.session
+		sess.Token = token
+		sess.IP = "127.0.0.1"
+		sess.CreatedAt = time.Now()
+		sess.LastActive = time.Now()
+		sess.Expiry = time.Now().Add(15 * time.Minute)
+		sm.Set(token, sess)
+		req := httptest.NewRequest(http.MethodGet, "/api/admin/users", nil)
+		req.RemoteAddr = "127.0.0.1:12345"
+		req.AddCookie(&http.Cookie{Name: "herasat_admin_session", Value: token})
+		rec := httptest.NewRecorder()
+		handler(rec, req)
+		if rec.Code != tc.wantCode {
+			t.Errorf("%s: got status %d, want %d", tc.name, rec.Code, tc.wantCode)
+		}
 	}
 }
 

@@ -22,7 +22,7 @@ type PendingRedactionItem struct {
 
 func GetPendingRedactionsHandler(w http.ResponseWriter, r *http.Request) {
 	admin, ok := adminFromContext(r)
-	if !ok || !admin.IsSuperuser {
+	if !ok || !hasSuperuserAccess(admin) {
 		http.Error(w, "دسترسی غیرمجاز", http.StatusForbidden)
 		return
 	}

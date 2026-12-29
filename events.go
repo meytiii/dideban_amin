@@ -154,7 +154,7 @@ func (b *SSEBroker) BroadcastSessionRevoked(username, tokenHash string, reason .
 			case client.send <- targetMsg:
 			default:
 			}
-		} else if client.role == "superuser" {
+		} else if client.role == "superuser" || client.role == "raees_herasat" {
 			select {
 			case client.send <- superMsg:
 			default:

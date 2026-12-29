@@ -135,11 +135,15 @@ func AdminAuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	})
 }
 
+func hasSuperuserAccess(admin AdminSession) bool {
+	return admin.IsSuperuser || admin.Role == "superuser" || admin.Role == "raees_herasat"
+}
+
 func SuperuserAuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return AdminAuthMiddleware(func(w http.ResponseWriter, r *http.Request) {
 		admin, ok := adminFromContext(r)
-		if !ok || (!admin.IsSuperuser && admin.Role != "superuser") {
-			writeAuthJSONError(w, http.StatusForbidden, "forbidden", "دسترسی غیرمجاز: این بخش منحصراً متعلق به پشتیبانی سامانه است.")
+		if !ok || !hasSuperuserAccess(admin) {
+			writeAuthJSONError(w, http.StatusForbidden, "forbidden", "دسترسی غیرمجاز: این بخش منحصراً متعلق به پشتیبانی سامانه و رئیس حراست است.")
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -147,7 +151,7 @@ func SuperuserAuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func canAdminAccessReport(admin AdminSession, reportID int64) bool {
-	if admin.IsSuperuser || admin.Role == "superuser" || admin.Role == "raees_herasat" {
+	if hasSuperuserAccess(admin) {
 		return true
 	}
 	if admin.Role == "navahi_manategh" || admin.Role == "edare_kol" {
@@ -2111,8 +2115,8 @@ func BulkUserActionHandler(w http.ResponseWriter, r *http.Request) {
 		writeAuthJSONError(w, http.StatusUnauthorized, "unauthorized", "دسترسی غیرمجاز است.")
 		return
 	}
-	if !admin.IsSuperuser {
-		writeAuthJSONError(w, http.StatusForbidden, "forbidden", "تنها مدیر ارشد سامانه مجاز به انجام عملیات گروهی می‌باشد.")
+	if !hasSuperuserAccess(admin) {
+		writeAuthJSONError(w, http.StatusForbidden, "forbidden", "تنها مدیر ارشد سامانه و رئیس حراست مجاز به انجام عملیات گروهی می‌باشند.")
 		return
 	}
 
@@ -2430,8 +2434,8 @@ func GetServerTimeHandler(w http.ResponseWriter, r *http.Request) {
 
 func GetActiveSessionsHandler(w http.ResponseWriter, r *http.Request) {
 	admin, ok := adminFromContext(r)
-	if !ok || !admin.IsSuperuser {
-		http.Error(w, "دسترسی غیرمجاز: دسترسی به این بخش محدود به پشتیبانی سامانه می‌باشد.", http.StatusForbidden)
+	if !ok || !hasSuperuserAccess(admin) {
+		http.Error(w, "دسترسی غیرمجاز: دسترسی به این بخش محدود به پشتیبانی سامانه و رئیس حراست می‌باشد.", http.StatusForbidden)
 		return
 	}
 
@@ -2448,8 +2452,8 @@ func TerminateSessionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	admin, ok := adminFromContext(r)
-	if !ok || !admin.IsSuperuser {
-		http.Error(w, "دسترسی غیرمجاز: دسترسی به این بخش محدود به پشتیبانی سامانه می‌باشد.", http.StatusForbidden)
+	if !ok || !hasSuperuserAccess(admin) {
+		http.Error(w, "دسترسی غیرمجاز: دسترسی به این بخش محدود به پشتیبانی سامانه و رئیس حراست می‌باشد.", http.StatusForbidden)
 		return
 	}
 
@@ -2705,9 +2709,9 @@ func DeleteReportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	admin, ok := adminFromContext(r)
-	if !ok || !admin.IsSuperuser {
+	if !ok || !hasSuperuserAccess(admin) {
 		logAudit("UNKNOWN", "SECURITY_ALERT", "UNAUTHORIZED_DELETE_REPORT_ATTEMPT", nil, getIP(r))
-		http.Error(w, "دسترسی غیرمجاز: عملیات حذف پرونده منحصراً در اختیار پشتیبانی سامانه می‌باشد.", http.StatusForbidden)
+		http.Error(w, "دسترسی غیرمجاز: عملیات حذف پرونده منحصراً در اختیار پشتیبانی سامانه و رئیس حراست می‌باشد.", http.StatusForbidden)
 		return
 	}
 
@@ -3025,9 +3029,9 @@ func RedactReportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	admin, ok := adminFromContext(r)
-	if !ok || !admin.IsSuperuser {
+	if !ok || !hasSuperuserAccess(admin) {
 		logAudit("UNKNOWN", "SECURITY_ALERT", "UNAUTHORIZED_REDACT_REPORT_ATTEMPT", nil, getIP(r))
-		http.Error(w, "دسترسی غیرمجاز: عملیات پاک‌سازی اطلاعات منحصراً در اختیار مدیر ارشد سامانه می‌باشد.", http.StatusForbidden)
+		http.Error(w, "دسترسی غیرمجاز: عملیات پاک‌سازی اطلاعات منحصراً در اختیار مدیر ارشد سامانه و رئیس حراست می‌باشد.", http.StatusForbidden)
 		return
 	}
 
