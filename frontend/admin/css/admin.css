@@ -569,27 +569,6 @@ body::before {
     justify-content: center;
     padding: 14px;
     box-shadow: 0 0 25px rgba(59, 130, 246, 0.35), inset 0 0 15px rgba(59, 130, 246, 0.22);
-    transition: transform var(--transition-normal);
-}
-
-.admin-logo-crest::after {
-    content: '';
-    position: absolute;
-    inset: -8px;
-    border-radius: inherit;
-    box-shadow: 0 0 45px rgba(59, 130, 246, 0.5), inset 0 0 24px rgba(59, 130, 246, 0.28);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    pointer-events: none;
-    z-index: -1;
-}
-
-.admin-logo-crest:hover {
-    transform: translateY(-2px);
-}
-
-.admin-logo-crest:hover::after {
-    opacity: 1;
 }
 
 .admin-crest-img {
@@ -1234,27 +1213,6 @@ body::before {
     border-radius: 42px !important;
     padding: 14px !important;
     box-shadow: 0 0 25px rgba(59, 130, 246, 0.38), inset 0 0 15px rgba(59, 130, 246, 0.2) !important;
-    transition: transform var(--transition-normal);
-}
-
-.dashboard-header-crest::after {
-    content: '';
-    position: absolute;
-    inset: -8px;
-    border-radius: inherit;
-    box-shadow: 0 0 45px rgba(59, 130, 246, 0.5), inset 0 0 24px rgba(59, 130, 246, 0.26);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    pointer-events: none;
-    z-index: -1;
-}
-
-.dashboard-header-crest:hover {
-    transform: translateY(-2px);
-}
-
-.dashboard-header-crest:hover::after {
-    opacity: 1;
 }
 
 .dashboard-header-crest .admin-crest-img {
