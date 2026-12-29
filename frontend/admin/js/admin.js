@@ -7605,7 +7605,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const val = Math.round(lvl * effectiveMax);
             return `
                 <line x1="40" y1="${y.toFixed(1)}" x2="${svgWidth - 40}" y2="${y.toFixed(1)}" stroke="rgba(255, 255, 255, 0.07)" stroke-dasharray="4 6" />
-                <text x="${svgWidth - 32}" y="${(y + 4).toFixed(1)}" font-size="11" fill="#64748b" text-anchor="start" font-family="var(--font-main, 'Vazirmatn', sans-serif)">${toPersianNum(val)}</text>
+                <text x="${svgWidth - 32}" y="${(y + 4).toFixed(1)}" font-size="11" fill="#64748b" text-anchor="start" font-family="var(--font-main, 'IRANYekan', sans-serif)">${toPersianNum(val)}</text>
             `;
         }).join('');
 

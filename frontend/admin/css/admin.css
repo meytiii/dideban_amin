@@ -1,21 +1,28 @@
 @font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/Vazirmatn-Regular.woff2') format('woff2');
+    font-family: 'IRANYekan';
+    src: url('../fonts/IRANYekan-Regular.woff2') format('woff2');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
 }
 @font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/Vazirmatn-Medium.woff2') format('woff2');
+    font-family: 'IRANYekan';
+    src: url('../fonts/IRANYekan-Medium.woff2') format('woff2');
     font-weight: 500;
     font-style: normal;
     font-display: swap;
 }
 @font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/Vazirmatn-Bold.woff2') format('woff2');
+    font-family: 'IRANYekan';
+    src: url('../fonts/IRANYekan-Bold.woff2') format('woff2');
     font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IRANYekan';
+    src: url('../fonts/IRANYekan-ExtraBold.woff2') format('woff2');
+    font-weight: 800;
     font-style: normal;
     font-display: swap;
 }
@@ -109,7 +116,7 @@ textarea:focus-visible {
 }
 
 body {
-    font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+    font-family: 'IRANYekan', Tahoma, Arial, sans-serif;
     background-color: var(--bg-primary);
     color: var(--text-main);
     line-height: 1.6;
@@ -929,7 +936,7 @@ body::before {
     color: #f8fafc;
     font-size: 22px;
     font-weight: 700;
-    font-family: 'Geist Mono', 'Courier New', monospace, 'Vazirmatn';
+    font-family: 'Geist Mono', 'Courier New', monospace, 'IRANYekan';
     text-align: center;
     outline: none;
     transition: border-color var(--transition-fast, 0.15s), background-color var(--transition-fast, 0.15s), transform var(--transition-fast, 0.15s), box-shadow var(--transition-fast, 0.15s);
@@ -1072,7 +1079,7 @@ body::before {
     display: inline-flex;
     align-items: center;
     direction: ltr;
-    font-family: 'Vazirmatn', var(--font-primary), system-ui, sans-serif;
+    font-family: 'IRANYekan', var(--font-primary), system-ui, sans-serif;
     font-weight: 700;
     font-size: 12.5px;
     color: #f8fafc;
@@ -3635,7 +3642,7 @@ button {
     justify-content: center;
     white-space: nowrap;
     border-radius: var(--radius-sm);
-    font-family: 'Vazirmatn', inherit;
+    font-family: 'IRANYekan', inherit;
     font-size: 0.875rem;
     font-weight: 500;
     height: 36px;
@@ -4573,7 +4580,7 @@ button {
 }
 
 .toast-title {
-    font-family: 'Vazirmatn', sans-serif;
+    font-family: 'IRANYekan', sans-serif;
     font-size: 13.5px;
     font-weight: 700;
     color: var(--alert-title, #ffffff);
@@ -4583,7 +4590,7 @@ button {
 
 .toast-body,
 .toast-description {
-    font-family: 'Vazirmatn', sans-serif;
+    font-family: 'IRANYekan', sans-serif;
     font-size: 13px;
     font-weight: 400;
     color: var(--alert-text, #cbd5e1);
@@ -5449,7 +5456,7 @@ button {
     font-size: 32px;
     font-weight: 800;
     color: #f8fafc;
-    font-family: var(--font-main, 'Vazirmatn', sans-serif);
+    font-family: var(--font-main, 'IRANYekan', sans-serif);
     letter-spacing: -0.5px;
     line-height: 1.1;
 }
@@ -5638,7 +5645,7 @@ button {
     font-size: 16px;
     font-weight: 800;
     color: #f8fafc;
-    font-family: var(--font-main, 'Vazirmatn', sans-serif);
+    font-family: var(--font-main, 'IRANYekan', sans-serif);
 }
 
 .monthly-tooltip-pct {
@@ -5932,7 +5939,7 @@ tr.row-priority-normal {
     body {
         background: #ffffff !important;
         color: #0f172a !important;
-        font-family: 'B Nazanin', 'Vazirmatn', 'Tahoma', sans-serif !important;
+        font-family: 'B Nazanin', 'IRANYekan', 'Tahoma', sans-serif !important;
         font-size: 10pt !important;
         line-height: 1.4 !important;
         padding: 0 !important;
@@ -6821,7 +6828,7 @@ tr.row-priority-normal {
     z-index: 999999;
     pointer-events: none;
     padding: 7px 13px;
-    font-family: 'Vazirmatn', -apple-system, sans-serif;
+    font-family: 'IRANYekan', -apple-system, sans-serif;
     font-size: 12px;
     font-weight: 500;
     line-height: 1.55;
@@ -7082,7 +7089,7 @@ tr.row-priority-normal {
 }
 
 .preloader-title {
-    font-family: 'Vazirmatn', -apple-system, sans-serif;
+    font-family: 'IRANYekan', -apple-system, sans-serif;
     font-size: 16px;
     font-weight: 700;
     color: #f8fafc;
@@ -7874,7 +7881,7 @@ tr.row-priority-normal {
     font-weight: 800;
     color: #f8fafc;
     line-height: 1.05;
-    font-family: var(--font-main, 'Vazirmatn', sans-serif);
+    font-family: var(--font-main, 'IRANYekan', sans-serif);
     letter-spacing: -0.5px;
 }
 
@@ -9301,7 +9308,7 @@ tr.row-priority-normal {
     color: #ffffff;
     padding: 10px 20px;
     text-align: center;
-    font-family: 'Vazirmatn', var(--font-primary), system-ui, sans-serif;
+    font-family: 'IRANYekan', var(--font-primary), system-ui, sans-serif;
     font-size: 13.5px;
     font-weight: 600;
     display: flex;

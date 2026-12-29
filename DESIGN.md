@@ -22,28 +22,28 @@ colors:
   status-cyan: "#06b6d4"
 typography:
   display:
-    fontFamily: "Vazirmatn, Tahoma, Arial, sans-serif"
+    fontFamily: "IRANYekan, Tahoma, Arial, sans-serif"
     fontSize: "26px"
     fontWeight: 700
     lineHeight: 1.4
     letterSpacing: "-0.5px"
   headline:
-    fontFamily: "Vazirmatn, Tahoma, Arial, sans-serif"
+    fontFamily: "IRANYekan, Tahoma, Arial, sans-serif"
     fontSize: "20px"
     fontWeight: 700
     lineHeight: 1.5
   title:
-    fontFamily: "Vazirmatn, Tahoma, Arial, sans-serif"
+    fontFamily: "IRANYekan, Tahoma, Arial, sans-serif"
     fontSize: "16px"
     fontWeight: 600
     lineHeight: 1.6
   body:
-    fontFamily: "Vazirmatn, Tahoma, Arial, sans-serif"
+    fontFamily: "IRANYekan, Tahoma, Arial, sans-serif"
     fontSize: "14.5px"
     fontWeight: 400
     lineHeight: 1.7
   label:
-    fontFamily: "Vazirmatn, Tahoma, Arial, sans-serif"
+    fontFamily: "IRANYekan, Tahoma, Arial, sans-serif"
     fontSize: "13px"
     fontWeight: 500
     lineHeight: 1.5
@@ -126,7 +126,7 @@ The color palette centers on a dark-mode institutional system designed for high 
 
 ## Typography
 
-**Primary Font:** Vazirmatn (with fallback: Tahoma, Arial, sans-serif)
+**Primary Font:** IRANYekan (with fallback: Tahoma, Arial, sans-serif)
 **Direction:** RTL (Right-to-Left) with LTR preservation on cryptographic codes, phone numbers, and CAPTCHAs.
 
 ### Hierarchy
