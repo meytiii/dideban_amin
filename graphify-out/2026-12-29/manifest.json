@@ -66,15 +66,15 @@
     "semantic_hash": ""
   },
   "frontend/admin/index.html": {
-    "mtime": 1798531350.6616194,
-    "seen": 1798531720.0876834,
-    "ast_hash": "6e984ce880c8dd18182d3b640cf4c4f7",
+    "mtime": 1798532585.4023807,
+    "seen": 1798533704.7663214,
+    "ast_hash": "b99c402f798606ee524e304164199a09",
     "semantic_hash": ""
   },
   "frontend/public/index.html": {
-    "mtime": 1798530865.819827,
-    "seen": 1798530922.634347,
-    "ast_hash": "01bb301155180d832465b0db19909fb8",
+    "mtime": 1798532585.4133232,
+    "seen": 1798533704.76644,
+    "ast_hash": "b59b5de1886ba20ec0b5c27f9aa50342",
     "semantic_hash": ""
   },
   "profanity.go": {
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "frontend/admin/js/admin.js": {
-    "mtime": 1798530865.6821055,
-    "seen": 1798530922.6031997,
-    "ast_hash": "685d897c036efb471165d4b21df2a113",
+    "mtime": 1798532923.4512217,
+    "seen": 1798533704.7429278,
+    "ast_hash": "ac624ee5fd4bc8796926f440d6c39607",
     "semantic_hash": ""
   },
   "frontend/admin/js/confirm.js": {
@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "frontend/public/js/app.js": {
-    "mtime": 1798528321.3497872,
-    "seen": 1798528331.0419745,
-    "ast_hash": "631ce4b7ba62992e0e9a670b15dd1c71",
+    "mtime": 1798532585.4133232,
+    "seen": 1798533704.743082,
+    "ast_hash": "260c8d111a9c5e7d2f4eca9ff91823b6",
     "semantic_hash": ""
   },
   "frontend/public/js/confirm.js": {
@@ -2640,9 +2640,15 @@
     "semantic_hash": ""
   },
   "frontend/admin/js/refresh-button.js": {
-    "mtime": 1798530215.2196405,
-    "seen": 1798530922.6032977,
-    "ast_hash": "460e0163826b3e77f21910330aa01224",
+    "mtime": 1798532500.1543238,
+    "seen": 1798533704.743008,
+    "ast_hash": "db9b3f87b5d07b8d94031bf3e0ef18ea",
+    "semantic_hash": ""
+  },
+  "frontend/admin/js/action-button.js": {
+    "mtime": 1798532498.087562,
+    "seen": 1798533704.742926,
+    "ast_hash": "1717ee969e8620c4af91aeab11e1242c",
     "semantic_hash": ""
   }
 }
